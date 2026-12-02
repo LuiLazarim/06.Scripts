@@ -1,0 +1,50 @@
+SELECT * FROM OPENQUERY([DTOTVS02],'
+SELECT DISTINCT
+	C.CODCURINEP,
+    C.CODCURSO AS Codigo_Curso,
+    C.NOME AS Nome_Curso,
+    H.NOME AS Habilitacao_Grau,
+    G.CODGRADE AS Codigo_Matriz,
+    G.DESCRICAO AS Nome_Matriz,
+    UPPER(ISNULL(T.NOME, ''NÃO INFORMADO'')) AS Turno,
+    CASE 
+        WHEN HF.CODFILIAL = 1 THEN ''PAULISTA'' 
+        WHEN HF.CODFILIAL = 51 THEN ''MOOCA'' 
+        ELSE ''OUTRO'' 
+    END AS Unidade_Local_Oferta,         -- Endereço de funcionamento / Polo
+    -- Lógica de Modalidade:
+    -- Na sua Fato, a modalidade vem do IDPERLET (Período). 
+    -- Numa Dimensão pura, isso pode gerar duplicidade se o mesmo curso rodar em períodos diferentes.
+    -- O ideal no RM é buscar o TIPO DO CURSO (SCURSO.CODTIPOCURSO), mas para espelhar a sua regra de negócio e 
+    -- garantir que a Modalidade reflita a parametrização dos seus períodos letivos:
+    CASE 
+        WHEN P.IDPERLET IN (223,225,252,253,347,350,370,411,428,429,434,436,437,438,439,440,446,448,449,459,460,471,472,475,476,484,485,490,491,502,503,514,517,527,552) THEN ''Presencial''
+        WHEN P.IDPERLET IN (229,254,280,348,349,354,355,376,416,417,430,431,441,442,452,461,462,464,470,477,478,483,487,492,493,504,505,515,516,556) THEN ''EaD''
+        WHEN P.IDPERLET IN (521,523,553,554) THEN ''Semi-Presencial''
+        WHEN P.IDPERLET IN (351,418,432,443,444,445,463,465,473,474,479,480,481,486,488,489,494,495,496,524,525,526) THEN ''Pós-Graduação''
+        ELSE NULL
+    END AS Modalidade
+FROM SCURSO C (NOLOCK)
+JOIN SHABILITACAO H (NOLOCK) 
+    ON C.CODCOLIGADA = H.CODCOLIGADA AND C.CODCURSO = H.CODCURSO
+JOIN SHABILITACAOFILIAL HF (NOLOCK) 
+    ON C.CODCOLIGADA = HF.CODCOLIGADA AND C.CODCURSO = HF.CODCURSO AND H.CODHABILITACAO = HF.CODHABILITACAO
+JOIN SGRADE G (NOLOCK) 
+    ON G.CODCOLIGADA = HF.CODCOLIGADA AND G.CODCURSO = HF.CODCURSO AND G.CODHABILITACAO = HF.CODHABILITACAO AND G.CODGRADE = HF.CODGRADE
+LEFT JOIN STURNO T (NOLOCK) 
+    ON HF.CODCOLIGADA = T.CODCOLIGADA AND HF.CODTURNO = T.CODTURNO
+-- O Join com a SPLETIVO e SMATRICPL garante que você traga apenas cursos que tiveram oferta 
+-- nos períodos letivos regulatórios que você parametrizou, amarrando a sua regra de Modalidade.
+JOIN SMATRICPL M (NOLOCK) 
+    ON M.CODCOLIGADA = HF.CODCOLIGADA AND M.IDHABILITACAOFILIAL = HF.IDHABILITACAOFILIAL
+JOIN SPLETIVO P (NOLOCK) 
+    ON M.CODCOLIGADA = P.CODCOLIGADA AND M.IDPERLET = P.IDPERLET
+WHERE P.IDPERLET IN (
+    475, 476, 477, 478, 479, 480, 481, 
+    483, 484, 485, 486, 487, 488, 489, 
+    490, 491, 492, 493, 494, 495, 496, 
+    502, 503, 504, 505, 
+    526, 525, 524, 523, 521, 517, 516, 515, 514, 
+    527, 552, 553, 554, 555, 556
+) AND C.CODCOLIGADA = 1
+')

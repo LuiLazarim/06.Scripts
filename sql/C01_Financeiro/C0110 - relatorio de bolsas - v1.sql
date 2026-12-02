@@ -1,0 +1,5 @@
+USE DB_INFO_GERENCIAIS_FAM;
+GO
+
+select * from VW_TB_GI_BOLSAS_PBI
+where PERIODO_LETIVO like '%2026%'

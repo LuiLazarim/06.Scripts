@@ -1,0 +1,36 @@
+USE DB_INFO_GERENCIAIS_FAM;
+GO
+
+select DISTINCT
+	CURSO,
+	CODPERLET,
+	p.RA,
+	NOME,
+	CODCLIFOR,
+	CLIFOR,
+	CODCONTRATO,
+	PARCELA,
+	DTVENCIMENTO,
+	TIPOPARCELA,
+	CODTDO,
+	IDLAN,
+	FORMADEPAGAMENTO,
+	VALORORIGINAL,
+	DOCUMENTO,
+	STATUS_LCTO,
+	CODPLANOPGTO,
+	replace(cast(VALORBAIXA as decimal(10,2)),'.',',') VALORBAIXA,
+	replace(cast(VALORD9 as decimal(10,2)),'.',',') VALORD9,
+	replace(cast(VALOROP4 as decimal(10,2)),'.',',') VALOROP4,
+	replace(cast(PERC4 as decimal(10,2)),'.',',') PERC4,
+	replace(cast(VALOROP7 as decimal(10,2)),'.',',') VALOROP7,
+	replace(cast(PERC7 as decimal(10,2)),'.',',') PERC7,
+	p.CODFILIAL,
+	MATRICULA,
+	BAIXA,
+	psi.FOLHAPAG,
+	PERIODO_MAT,
+	CODCCUSTO
+from VW_TB_GI_COB_PARCELAS_FAM p WITH (NOLOCK)
+	inner join openquery([DTOTVS02],'SELECT * FROM SHABILITACAOALUNOCOMPL WITH (NOLOCK)') psi  on  psi.RA collate SQL_Latin1_General_CP1_CI_AI = p.RA and p.IDHABILITACAOFILIAL = psi.IDHABILITACAOFILIAL
+where CODPERLET like '%2024%'

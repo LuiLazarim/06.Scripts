@@ -1,0 +1,223 @@
+USE DB_INFO_GERENCIAIS_FAM;
+GO
+
+CREATE OR ALTER VIEW VW_TB_GI_BOLSAS_PBI AS  
+  
+SELECT DISTINCT 
+	SBOLSAALUNO.RA,        
+	SBOLSAALUNO.CODCONTRATO,        
+	PPESSOA.NOME,        
+	SALUNO.CODCFO       AS CLIFOR,        
+	SBOLSA.NOME         AS BOLSA,        
+	CASE        
+		WHEN SBOLSAALUNO.ATIVA = 'S' THEN 'ATIVA'        
+		ELSE 'INATIVA'        
+	END                 AS 'STATUS DA BOLSA',        
+	SCONTRATO.IDHABILITACAOFILIAL,        
+	SBOLSAALUNO.DESCONTO,        
+	SSTATUS.DESCRICAO   AS 'SITUACAO DE MATRICULA',        
+	SCURSO.NOME         AS CURSO,        
+	CASE        
+		WHEN SMATRICPL.CODTIPOMAT = 1 THEN 'CALOURO'        
+		ELSE 'VETERANO'        
+	END                 AS TIPO,        
+	STURNO.NOME AS 'TURNO'        
+	,CONVERT (DATE, SCONTRATO.RECMODIFIEDON,103) AS 'DATA DE ALTERAÇÃO'        
+	,SCONTRATO.CODFILIAL AS FILIAL        
+	,CONVERT (DATE, SHABILITACAOALUNO.DTINGRESSO,103) AS 'DTINGRESSO'        
+	,(select top  1 m.codperlet from DTOTVS01.CKGWZO_170332_RM_PD.DBO.SPLETIVO m where m.IDPERLET = SPLETIVO.IDPERLET order by m.IDPERLET desc) PERIODO_LETIVO        
+	,SMATRICPL.CODTIPOMAT        
+FROM DTOTVS02.CKGWZO_170332_RM_PD.DBO.SMATRICPL  WITH (NOLOCK)        
+	INNER JOIN DTOTVS01.CKGWZO_170332_RM_PD.DBO.SCONTRATO  WITH (NOLOCK)        
+		ON SCONTRATO.CODCOLIGADA = SMATRICPL.CODCOLIGADA        
+		AND SCONTRATO.RA = SMATRICPL.RA        
+		AND SCONTRATO.IDHABILITACAOFILIAL = SMATRICPL.IDHABILITACAOFILIAL        
+		AND SCONTRATO.IDPERLET = SMATRICPL.IDPERLET        
+	INNER JOIN DTOTVS01.CKGWZO_170332_RM_PD.DBO.SBOLSAALUNO  WITH (NOLOCK)        
+		ON SBOLSAALUNO.CODCOLIGADA = SCONTRATO.CODCOLIGADA        
+		AND SBOLSAALUNO.CODCONTRATO = SCONTRATO.CODCONTRATO        
+	INNER JOIN DTOTVS01.CKGWZO_170332_RM_PD.DBO.SALUNO  WITH (NOLOCK)        
+		ON SALUNO.CODCOLIGADA = SMATRICPL.CODCOLIGADA        
+		AND SALUNO.RA = SMATRICPL.RA        
+	INNER JOIN DTOTVS01.CKGWZO_170332_RM_PD.DBO.PPESSOA  WITH (NOLOCK)        
+		ON SALUNO.CODPESSOA = PPESSOA.CODIGO        
+	INNER JOIN DTOTVS01.CKGWZO_170332_RM_PD.DBO.SBOLSA  WITH (NOLOCK)        
+		ON SBOLSA.CODCOLIGADA = SBOLSAALUNO.CODCOLIGADA        
+		AND SBOLSA.CODBOLSA = SBOLSAALUNO.CODBOLSA        
+	INNER JOIN DTOTVS01.CKGWZO_170332_RM_PD.DBO.SSTATUS  WITH (NOLOCK)        
+		ON SMATRICPL.CODCOLIGADA = SSTATUS.CODCOLIGADA        
+		AND SMATRICPL.CODSTATUS = SSTATUS.CODSTATUS        
+	INNER JOIN DTOTVS01.CKGWZO_170332_RM_PD.DBO.SHABILITACAOFILIAL  WITH (NOLOCK)        
+		ON SHABILITACAOFILIAL.CODCOLIGADA = SMATRICPL.CODCOLIGADA        
+		AND SHABILITACAOFILIAL.IDHABILITACAOFILIAL = SMATRICPL.IDHABILITACAOFILIAL        
+	INNER JOIN DTOTVS01.CKGWZO_170332_RM_PD.DBO.SHABILITACAOALUNO  WITH (NOLOCK)        
+		ON SHABILITACAOFILIAL.CODCOLIGADA = SHABILITACAOALUNO.CODCOLIGADA        
+		AND SHABILITACAOFILIAL.IDHABILITACAOFILIAL = SHABILITACAOALUNO.IDHABILITACAOFILIAL        
+		AND SMATRICPL.IDHABILITACAOFILIAL = SHABILITACAOALUNO.IDHABILITACAOFILIAL        
+		AND SHABILITACAOALUNO.RA = SMATRICPL.RA        
+	INNER JOIN DTOTVS01.CKGWZO_170332_RM_PD.DBO.SCURSO  WITH (NOLOCK)        
+		ON SCURSO.CODCOLIGADA = SHABILITACAOFILIAL.CODCOLIGADA        
+		AND SCURSO.CODCURSO = SHABILITACAOFILIAL.CODCURSO        
+	INNER JOIN DTOTVS01.CKGWZO_170332_RM_PD.DBO.SPLETIVO  WITH (NOLOCK)        
+		ON SMATRICPL.CODCOLIGADA = SPLETIVO.CODCOLIGADA        
+		AND SMATRICPL.IDPERLET = SPLETIVO.IDPERLET        
+	INNER JOIN DTOTVS01.CKGWZO_170332_RM_PD.DBO.STURNO  WITH (NOLOCK) ON         
+		STURNO.CODCOLIGADA = SHABILITACAOFILIAL.CODCOLIGADA AND         
+		STURNO.CODTURNO = SHABILITACAOFILIAL.CODTURNO  AND        
+		STURNO.CODTIPOCURSO = SHABILITACAOFILIAL.CODTIPOCURSO        
+WHERE         
+    SPLETIVO.CODPERLET like '%2026%'    
+	OR SPLETIVO.CODPERLET like '%2025%'  
+	OR SPLETIVO.CODPERLET like '%2024%'  
+	OR SPLETIVO.CODPERLET like '%2023%'  
+	OR SPLETIVO.CODPERLET like '%2022%'  
+	OR SPLETIVO.CODPERLET like '%2021%'  
+  
+	AND sbolsa.codbolsa in (        
+	17,        
+	197,        
+	55,        
+	231,        
+	131,        
+	7,        
+	107,        
+	177,        
+	166,        
+	252,        
+	60,        
+	105,        
+	87,        
+	262,        
+	274,        
+	163,        
+	176,        
+	134,        
+	139,        
+	82,        
+	52,        
+	51,        
+	3,        
+	182,        
+	47,        
+	76,        
+	2,        
+	54,        
+	248,        
+	57,        
+	122,        
+	115,        
+	136,        
+	27,        
+	210,        
+	209,        
+	208,        
+	153,        
+	239,        
+	186,        
+	241,        
+	195,        
+	50,        
+	1,        
+	200,        
+	33,        
+	112,        
+	138,        
+	58,        
+	5,        
+	84,        
+	206,        
+	207,        
+	152,        
+	238,        
+	185,  
+	240,        
+	194,        
+	191,        
+	192,        
+	88,        
+	198,        
+	101,        
+	232,        
+	132,        
+	108,        
+	179,        
+	167,        
+	254,        
+	261,        
+	272,        
+	164,        
+	178,        
+	135,        
+	161,        
+	89,        
+	100,        
+	249,        
+	267,        
+	266,        
+	247,        
+	121,        
+	137,        
+	130,        
+	237,        
+	201,        
+	202,        
+	141,        
+	171,        
+	173,        
+	235,        
+	214,        
+	215,        
+	234,        
+	216,        
+	218,        
+	253,        
+	264,        
+	276,        
+	213,        
+	222,        
+	223,        
+	224,        
+	295,        
+	296,        
+	297,        
+	298,        
+	301,        
+        
+	225,        
+	250,        
+	228,        
+	227,        
+	229,        
+	230,        
+	236,        
+	66,        
+	199,        
+	69,        
+	233,        
+	133,        
+	196,        
+	260,        
+	181,        
+	168,        
+	255,        
+	70,        
+	263,        
+	278,        
+	165,        
+	180,        
+	118,        
+	119,        
+	190,        
+	72,        
+	251,        
+	93,        
+	74,        
+	142,        
+	67,        
+	45,        
+	284,        
+	288,        
+	291,        
+	293        
+           
+	  )

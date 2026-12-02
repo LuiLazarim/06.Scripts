@@ -1,0 +1,27 @@
+# Credenciais e variáveis sensíveis (NUNCA versionar)
+.env
+*.env
+!.env.example
+
+# Ambientes virtuais e caches Python
+.conda/
+.venv/
+venv/
+env/
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+.mypy_cache/
+.ipynb_checkpoints/
+
+# Logs locais de execução (.bat)
+logs/*
+!logs/.gitkeep
+
+# Arquivos temporários do Windows e Microsoft Office
+Thumbs.db
+desktop.ini
+~$*
+*.tmp
+*.bak
