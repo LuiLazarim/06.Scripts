@@ -2,13 +2,17 @@
 Gera (ou atualiza) automaticamente um arquivo .bat pronto para agendamento local
 para cada rotina Python ativa em python/rotinas/.
 
+Faz sincronização incremental (compatível com pastas sincronizadas pelo OneDrive):
+- Cria/atualiza apenas os .bat novos ou alterados;
+- Remove apenas .bat órfãos (cujo .py não existe mais);
+- Remove pastas vazias remanescentes sem falhar caso o OneDrive retenha lock momentâneo.
+
 Uso:
     python scripts/gerar_bats.py
 """
 
 from __future__ import annotations
 
-import shutil
 from pathlib import Path
 
 ROOT_DIR = Path(__file__).resolve().parent.parent
@@ -24,11 +28,13 @@ exit /b %ERRORLEVEL%
 
 
 def gerar() -> None:
-    if BATS_ROTINAS_DIR.exists():
-        shutil.rmtree(BATS_ROTINAS_DIR)
     BATS_ROTINAS_DIR.mkdir(parents=True, exist_ok=True)
 
-    count = 0
+    esperados: set[Path] = set()
+    criados = 0
+    atualizados = 0
+    removidos = 0
+
     for py_file in sorted(ROTINAS_DIR.rglob("*.py")):
         if "_utils" in py_file.parts or "__pycache__" in py_file.parts or py_file.name == "__init__.py":
             continue
@@ -37,11 +43,41 @@ def gerar() -> None:
         rel_from_root = py_file.relative_to(ROOT_DIR).as_posix()
 
         bat_file = (BATS_ROTINAS_DIR / rel_from_rotinas).with_suffix(".bat")
-        bat_file.parent.mkdir(parents=True, exist_ok=True)
-        bat_file.write_text(BAT_TEMPLATE.format(rel_path=rel_from_root), encoding="utf-8", newline="\r\n")
-        count += 1
+        esperados.add(bat_file.resolve())
 
-    print(f"Gerados {count} arquivos .bat em {BATS_ROTINAS_DIR.relative_to(ROOT_DIR)}")
+        conteudo = BAT_TEMPLATE.format(rel_path=rel_from_root).replace("\r\n", "\n").replace("\n", "\r\n")
+        bat_file.parent.mkdir(parents=True, exist_ok=True)
+
+        if not bat_file.exists():
+            bat_file.write_bytes(conteudo.encode("utf-8"))
+            criados += 1
+        else:
+            atual = bat_file.read_bytes()
+            if atual != conteudo.encode("utf-8"):
+                bat_file.write_bytes(conteudo.encode("utf-8"))
+                atualizados += 1
+
+    # Remove apenas .bat órfãos (de rotinas removidas ou renomeadas)
+    for existing_bat in sorted(BATS_ROTINAS_DIR.rglob("*.bat")):
+        if existing_bat.resolve() not in esperados:
+            try:
+                existing_bat.unlink()
+                removidos += 1
+            except PermissionError:
+                print(f"[AVISO] Não foi possível remover órfão (em uso pelo OneDrive): {existing_bat.relative_to(ROOT_DIR)}")
+
+    # Limpa subpastas vazias (bottom-up), ignorando lock momentâneo do OneDrive
+    for subdir in sorted((p for p in BATS_ROTINAS_DIR.rglob("*") if p.is_dir()), reverse=True):
+        try:
+            if not any(subdir.iterdir()):
+                subdir.rmdir()
+        except OSError:
+            pass
+
+    print(
+        f"Sincronização concluída em {BATS_ROTINAS_DIR.relative_to(ROOT_DIR)} | "
+        f"Ativos: {len(esperados)} | Criados: {criados} | Atualizados: {atualizados} | Removidos: {removidos}"
+    )
 
 
 if __name__ == "__main__":
