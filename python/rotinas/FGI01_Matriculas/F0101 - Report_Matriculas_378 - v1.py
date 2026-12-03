@@ -1,7 +1,7 @@
 import pandas as pd
 import sys
 import time
-from datetime import datetime
+from datetime import datetime, timedelta
 from pathlib import Path
 from dotenv import load_dotenv
 import os
@@ -73,14 +73,24 @@ try:
     arquivo_origem = f"{diretorio}/02-Restrito/Script/rotinas/FGI01 - Informacoes matriculares/F0101M - Report_Matriculas_378 - v1.xlsm"
     macro = "AtualizarRelatorio"
 
+    hoje = datetime.now().strftime('%Y-%m-%d')
+    data_d7 = (datetime.now() - timedelta(days=7)).strftime('%Y-%m-%d')
+    nome_arquivo = f'Report_Matriculas_378_{hoje}.xlsm'
+    nome_arquivo_d7 = f'Report_Matriculas_378_{data_d7}.xlsm'
+    nome_pasta_sp = '/1 - Central de Atividades/1 - Periodico/13 - Informações Gerenciais/01 - Report matriculas'
+    nome_pasta_temp = f'{diretorio}/02-Restrito/temp/'
+    os.makedirs(nome_pasta_temp, exist_ok=True)
+
+    # Baixa o relatório de 7 dias atrás via Graph API (App-Only) para evitar login do SharePoint no Excel
+    caminho_base_d7 = os.path.join(nome_pasta_temp, 'Report_Matriculas_378_D-7.xlsm')
+    if not sp_fam.download_file(nome_pasta_sp, nome_arquivo_d7, caminho_base_d7):
+        raise FileNotFoundError(
+            f"Não foi possível baixar do SharePoint o arquivo base de comparação (D-7): {nome_arquivo_d7}"
+        )
+
     us.atualizar_excel_com_macro(arquivo_origem, macro)
 
     time.sleep(5)
-
-    hoje = datetime.now().strftime('%Y-%m-%d')
-    nome_arquivo = f'Report_Matriculas_378_{hoje}.xlsm'
-    nome_pasta_sp = '/1 - Central de Atividades/1 - Periodico/13 - Informações Gerenciais/01 - Report matriculas'
-    nome_pasta_temp = f'{diretorio}/02-Restrito/temp/'
 
     with open(arquivo_origem, 'rb') as f:
         buffer = BytesIO(f.read())
@@ -155,8 +165,8 @@ try:
     
 except RuntimeError as e:
     print(f"Erro na execução da macro: {e}")
-except FileNotFoundError:
-    print("Pasta ou arquivo não localizado.")
+except FileNotFoundError as e:
+    print(f"Pasta ou arquivo não localizado: {e}")
 except Exception as e:
     print(f"Erro: {e}")
 
