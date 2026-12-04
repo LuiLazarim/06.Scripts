@@ -36,8 +36,6 @@ def definir_prioridade(nivel="NORMAL"):
         
 definir_prioridade("BAIXA")
 
-os.environ['CURL_CA_BUNDLE'] = ''
-
 base_path = Path(__file__).resolve().parent.parent
 
 if str(base_path) not in sys.path:
