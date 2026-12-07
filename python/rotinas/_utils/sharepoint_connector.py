@@ -1,9 +1,3 @@
-try:
-    import truststore
-    truststore.inject_into_ssl()
-except ImportError:
-    pass
-
 import msal
 import requests
 import io
