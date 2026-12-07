@@ -26,12 +26,28 @@ cte_rm_matriculas AS (
             WHEN TIPOMATRICULA IN ('DP', 'DP/ADAP') THEN 'DP/ADAP'
             ELSE 'Regular'
         END AS GRUPO_MATRICULA,
-        CODPERLET AS PERIODO_LETIVO,
+        CASE
+            WHEN IDPERLET IN (527, 552, 553, 554, 555, 556) THEN '2026/2'
+            WHEN IDPERLET IN (557, 565, 573, 581, 589, 597) THEN '2027/1'
+            WHEN CODPERLET LIKE '%2026/2%'                  THEN '2026/2'
+            WHEN CODPERLET LIKE '%2027/1%'                  THEN '2027/1'
+            ELSE CODPERLET
+        END AS PERIODO_LETIVO,
         IDPERLET,
+        CASE CODTIPOCURSO
+            WHEN 1 THEN 'Presencial'
+            WHEN 2 THEN 'Técnico'
+            WHEN 3 THEN 'Pós-Graduação'
+            WHEN 4 THEN 'EaD'
+            WHEN 5 THEN 'Semidigital'
+            WHEN 6 THEN 'Pós-Graduação'
+            WHEN 7 THEN 'Semipresencial'
+            ELSE NULL
+        END AS MODALIDADE,
         MODALIDADE_CURSO AS HABILITACAO,
         CODCURSO COLLATE Latin1_General_CI_AS AS CODCURSO,
         CURSO,
-        TURNO,
+        UPPER(LTRIM(RTRIM(TURNO))) AS TURNO,
         IDHABILITACAOFILIAL,
         STATUS_MAT AS STATUS,
         TIPO_CURSO,
@@ -61,6 +77,7 @@ SELECT
     T.NOME TURNO,
     SPL.IDHABILITACAOFILIAL,
     SS.DESCRICAO STATUS_MAT,
+    SHF.CODTIPOCURSO,
     STC.NOME TIPO_CURSO,
     SP.CODFILIAL,
     CASE WHEN EXISTS (
@@ -121,7 +138,7 @@ FROM base_mat
 SELECT
     RA_ALUNO, DTMATRICULA, TIPOMATRICULA, CODPERLET, IDPERLET,
     MODALIDADE_CURSO, CODCURSO, CURSO, TURNO, IDHABILITACAOFILIAL,
-    STATUS_MAT, TIPO_CURSO, CODFILIAL, BOLSAATIVA
+    STATUS_MAT, CODTIPOCURSO, TIPO_CURSO, CODFILIAL, BOLSAATIVA
 FROM dedup
 WHERE RN_MAT = 1
 ')
@@ -358,6 +375,7 @@ cte_consolidado AS (
         M.GRUPO_MATRICULA,
         M.PERIODO_LETIVO,
         M.IDPERLET,
+        M.MODALIDADE,
         M.HABILITACAO,
         M.CODCURSO,
         M.CURSO,
@@ -399,7 +417,7 @@ cte_consolidado AS (
 
         CASE
             WHEN L.CONSULTORORIGEM LIKE '%PROGRAMA-PARCEIRO%' THEN 'Parceiro'
-            ELSE L.CONSULTORORIGEM
+            ELSE ISNULL(NULLIF(LTRIM(RTRIM(L.CONSULTORORIGEM)), ''), 'Não Identificado')
         END AS ORIGEM_PARCEIRO
     FROM cte_rm_matriculas M
     LEFT JOIN cte_rm_plano_bolsas PB
@@ -506,6 +524,7 @@ SELECT
     GRUPO_MATRICULA,
     PERIODO_LETIVO,
     IDPERLET,
+    MODALIDADE,
     HABILITACAO,
     CODCURSO,
     CURSO,
