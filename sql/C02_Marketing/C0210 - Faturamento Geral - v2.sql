@@ -1,20 +1,20 @@
 USE DB_INFO_GERENCIAIS_FAM;
 GO
 
-EXEC SP_GI_ATUALIZA_INPORT_TV;
+EXEC DB_INFO_GERENCIAIS_FAM..SP_GI_ATUALIZA_INPORT_TV;
 GO
 
 /* ============================================================================
-   C0210 - FATURAMENTO GERAL CONSOLIDADO (EVOLU«√O v5 -> v6)
-   - Gr„o ˙nico garantido: [RA ALUNO], CODCURSO, IDPERLET ([PERIODO ALUNO])
+   C0210 - FATURAMENTO GERAL CONSOLIDADO (EVOLU√á√ÉO v5 -> v6)
+   - Gr√£o √∫nico garantido: [RA ALUNO], CODCURSO, IDPERLET ([PERIODO ALUNO])
    - Cobertura: Todos os cursos (com ou sem bolsa percentual)
-   - SeparaÁ„o: LanÁamentos Regulares (Mensalidades) vs. Acordos Financeiros
-   - Estimativa: MÈtodo fiel ‡ v1, com correÁ„o de precis„o decimal e AVG
+   - Separa√ß√£o: Lan√ßamentos Regulares (Mensalidades) vs. Acordos Financeiros
+   - Estimativa: M√©todo fiel √† v1, com corre√ß√£o de precis√£o decimal e AVG
    ============================================================================ */
 
 ;WITH
 /* ----------------------------------------------------------------------------
-   1. MATRÕCULAS ⁄NICAS NO GR√O (RA, CODCURSO, IDPERLET)
+   1. MATR√çCULAS √öNICAS NO GR√ÉO (RA, CODCURSO, IDPERLET)
    ---------------------------------------------------------------------------- */
 cte_matriculas_unicas AS (
     SELECT
@@ -37,7 +37,7 @@ cte_matriculas_unicas AS (
             M.TIPO_CURSO,
             M.CODFILIAL,
             CASE
-                WHEN M.TIPO_CURSO = 'PÛs GraduaÁ„o EAD/SEMI'          THEN 'PÛs-GraduaÁ„o'
+                WHEN M.TIPO_CURSO = 'P√≥s Gradua√ß√£o EAD/SEMI'          THEN 'P√≥s-Gradua√ß√£o'
                 WHEN M.CODFILIAL = 1  AND M.TIPO_CURSO LIKE '%Educa%' THEN 'EaD'
                 WHEN M.CODFILIAL = 51 AND M.TIPO_CURSO LIKE '%Educa%' THEN 'EaD - Mooca'
                 WHEN M.CODFILIAL = 1  AND M.TIPO_CURSO LIKE '%Semi%'  THEN 'Paulista'
@@ -51,8 +51,8 @@ cte_matriculas_unicas AS (
                 PARTITION BY M.RA, M.CODCURSO, M.IDPERLET
                 ORDER BY
                     CASE
-                        WHEN M.STATUS IN ('Matriculado', 'MatrÌculado') THEN 1
-                        WHEN M.STATUS LIKE 'PrÈ Matriculado%'           THEN 2
+                        WHEN M.STATUS IN ('Matriculado', 'Matr√≠culado') THEN 1
+                        WHEN M.STATUS LIKE 'Pr√© Matriculado%'           THEN 2
                         WHEN M.STATUS LIKE 'Transf.%'                   THEN 3
                         WHEN M.STATUS LIKE '%Trancada%'                 THEN 4
                         WHEN M.STATUS = 'Cancelado'                     THEN 5
@@ -62,26 +62,26 @@ cte_matriculas_unicas AS (
                     M.DTMATRICULA DESC,
                     M.IDHABILITACAOFILIAL DESC
             ) AS RN_MAT
-        FROM TB_BI_MATRICULAS M WITH (NOLOCK)
+        FROM DB_INFO_GERENCIAIS_FAM..TB_BI_MATRICULAS M WITH (NOLOCK)
         WHERE (M.CODPERLET LIKE '%2026/2%' OR M.CODPERLET LIKE '%2027/1%')
           AND M.STATUS IN (
-              'prÈ matriculado', 'PrÈ Matriculado', 'PrÈ Matriculado (Menores)',
-              'Matriculado', 'MatrÌculado',
-              'MatrÌcula Trancada', 'Matricula Trancada', 'Cancelado',
+              'pr√© matriculado', 'Pr√© Matriculado', 'Pr√© Matriculado (Menores)',
+              'Matriculado', 'Matr√≠culado',
+              'Matr√≠cula Trancada', 'Matricula Trancada', 'Cancelado',
               'Transf. de Modalidade', 'Transf. de Curso', 'Transf. de Turno',
               'Transf. de Matriz', 'Transf. de Campus/Unidade', 'Transf. Interna'
           )
           AND M.TIPOMATRICULA IN (
-              'MatrÌcula', 'Matricula',
-              'Retomada de vinculo', 'Retomada de VÌnculo',
-              'Rematricula', 'RematrÌcula'
+              'Matr√≠cula', 'Matricula',
+              'Retomada de vinculo', 'Retomada de V√≠nculo',
+              'Rematricula', 'Rematr√≠cula'
           )
     ) t
     WHERE RN_MAT = 1
 ),
 
 /* ----------------------------------------------------------------------------
-   2. LEAD ⁄NICO POR ALUNO E PERÕODO (Preservado da v5)
+   2. LEAD √öNICO POR ALUNO E PER√çODO (Preservado da v5)
    ---------------------------------------------------------------------------- */
 cte_lead_unico AS (
     SELECT RA, IDPERLET, CONSULTORORIGEM
@@ -112,11 +112,11 @@ SELECT C.RA RA_ALUNO,H.CODCURSO,C.IDPERLET,BA.IDBOLSAALUNO,BA.ATIVA,
 CAST(BA.DESCONTO AS DECIMAL(18,4)) DESCONTO,
 (BA.PARCELAFINAL-BA.PARCELAINICIAL)+1 PARC_BOLSA,
 CASE
-WHEN B.NOME IN (''FAM - CONVEN«√O COLETIVA'',''PROUNI'',''CONTRAPARTIDA FAM'') THEN ''B100''
-WHEN B.NOME IN (''MatrÌcula R$ 99,00'',''Mensalidade R$ 99,00'',''MatrÌcula R$ 79,00'',''MatrÌcula'',''Mensalidade'') THEN ''M99''
-WHEN B.NOME IN (''DISPENSA DE DISCIPLINA'',''ANTECIPA«√O SEMESTRAL'') THEN ''DISP''
-WHEN B.NOME IN (''IsenÁ„o de MatrÌcula'',''ISEN«√O REABERTURA DE MATRÕCULA '',''ISEN«√O REABERTURA DE MATRÕCULA'') THEN ''IMAT''
-WHEN B.NOME IN (''IsenÁ„o de Mensalidade'') THEN ''IMEN''
+WHEN B.NOME IN (''FAM - CONVEN√á√ÉO COLETIVA'',''PROUNI'',''CONTRAPARTIDA FAM'') THEN ''B100''
+WHEN B.NOME IN (''Matr√≠cula R$ 99,00'',''Mensalidade R$ 99,00'',''Matr√≠cula R$ 79,00'',''Matr√≠cula'',''Mensalidade'') THEN ''M99''
+WHEN B.NOME IN (''DISPENSA DE DISCIPLINA'',''ANTECIPA√á√ÉO SEMESTRAL'') THEN ''DISP''
+WHEN B.NOME IN (''Isen√ß√£o de Matr√≠cula'',''ISEN√á√ÉO REABERTURA DE MATR√çCULA '',''ISEN√á√ÉO REABERTURA DE MATR√çCULA'') THEN ''IMAT''
+WHEN B.NOME IN (''Isen√ß√£o de Mensalidade'') THEN ''IMEN''
 WHEN B.NOME IS NOT NULL AND EXISTS (
 SELECT 1 FROM SPARCELA PA WITH(NOLOCK)
 JOIN SLAN SL WITH(NOLOCK) ON SL.CODCOLIGADA=PA.CODCOLIGADA AND SL.IDPARCELA=PA.IDPARCELA
@@ -124,7 +124,7 @@ JOIN FLAN FL WITH(NOLOCK) ON FL.CODCOLIGADA=SL.CODCOLIGADA AND FL.IDLAN=SL.IDLAN
 JOIN FTDO FT WITH(NOLOCK) ON FT.CODCOLIGADA=FL.CODCOLIGADA AND FT.CODTDO=FL.CODTDO
 WHERE PA.CODCOLIGADA=C.CODCOLIGADA AND PA.RA=C.RA AND PA.IDPERLET=C.IDPERLET
 AND PA.CODCONTRATO=C.CODCONTRATO AND PA.CODSERVICO=BA.CODSERVICO AND FL.STATUSLAN<>2
-AND FT.DESCRICAO IN (''AntecipaÁ„o de Matricula'',''AntecipaÁ„o de MatrÌcula'',''SEMI - AntecipaÁ„o de MatrÌcula'')) THEN ''M99''
+AND FT.DESCRICAO IN (''Antecipa√ß√£o de Matricula'',''Antecipa√ß√£o de Matr√≠cula'',''SEMI - Antecipa√ß√£o de Matr√≠cula'')) THEN ''M99''
 WHEN B.NOME IS NOT NULL THEN ''OUT'' ELSE NULL END GRP
 FROM SCONTRATO C WITH(NOLOCK)
 JOIN SMATRICPL M WITH(NOLOCK) ON M.CODCOLIGADA=C.CODCOLIGADA AND M.RA=C.RA AND M.IDPERLET=C.IDPERLET AND M.IDHABILITACAOFILIAL=C.IDHABILITACAOFILIAL
@@ -272,7 +272,7 @@ FROM fr FULL OUTER JOIN fa ON fa.RA_ALUNO=fr.RA_ALUNO AND fa.CODCURSO=fr.CODCURS
 ),
 
 /* ----------------------------------------------------------------------------
-   5. CONSOLIDA«√O ⁄NICA NO GR√O (RA, CODCURSO, IDPERLET)
+   5. CONSOLIDA√á√ÉO √öNICA NO GR√ÉO (RA, CODCURSO, IDPERLET)
    ---------------------------------------------------------------------------- */
 cte_consolidado AS (
     SELECT
@@ -293,7 +293,7 @@ cte_consolidado AS (
         M.IDHABILITACAOFILIAL,
         M.[STATUS MATRICULA],
         M.TIPO_CURSO,
-        CAST(ISNULL(PB.VALOR_BALCAO, 0.00) AS DECIMAL(18,2)) AS [VALOR DA MENSALIDADE (PreÁo de Balcao)],
+        CAST(ISNULL(PB.VALOR_BALCAO, 0.00) AS DECIMAL(18,2)) AS [VALOR DA MENSALIDADE (Pre√ßo de Balcao)],
 
         CAST(ISNULL(CASE WHEN PB.STATUSCONTRATO = 'S' AND ISNULL(F.VALORBAIXADO_REGULAR, 0) <= 0 THEN PB.BOLSA_100_ATIVA  ELSE PB.BOLSA_100_TODAS  END, 0.00) AS DECIMAL(12,2)) AS [bolsa 100%],
         CAST(ISNULL(CASE WHEN PB.STATUSCONTRATO = 'S' AND ISNULL(F.VALORBAIXADO_REGULAR, 0) <= 0 THEN PB.DISPENSA_ATIVA   ELSE PB.DISPENSA_TODAS   END, 0.00) AS DECIMAL(12,2)) AS [DISPENSA DE DISCIPLINA],
@@ -338,7 +338,7 @@ cte_consolidado AS (
 ),
 
 /* ----------------------------------------------------------------------------
-   6. C¡LCULO DA ESTIMATIVA BASE (MÈtodo fiel ‡ v1 com precis„o DECIMAL(18,2))
+   6. C√ÅLCULO DA ESTIMATIVA BASE (M√©todo fiel √† v1 com precis√£o DECIMAL(18,2))
    ---------------------------------------------------------------------------- */
 cte_estimativa_base AS (
     SELECT
@@ -348,7 +348,12 @@ cte_estimativa_base AS (
         CALC.V_M99,
         CAST(
             CASE
-                WHEN C.[STATUS MATRICULA] IN ('Transf. de Modalidade', 'MATRICULADO', 'Matriculado', 'MatrÌculado', 'Transf. de Curso')
+                WHEN C.[STATUS MATRICULA] IN (
+                    'Transf. de Campus/Unidade', 'Transf. de Turno',
+                    'Transf. de Matriz', 'Transf. Interna'
+                ) THEN C.VALORBAIXADO_REGULAR_BRUTO
+
+                WHEN C.[STATUS MATRICULA] IN ('Transf. de Modalidade', 'MATRICULADO', 'Matriculado', 'Matr√≠culado', 'Transf. de Curso')
                  AND C.[STATUS DA BOLSA ATIVA OU INATIVA] = 'N' THEN
                     CASE
                         WHEN C.[bolsa 100%] > 0                THEN 0.00
@@ -357,17 +362,17 @@ cte_estimativa_base AS (
                         WHEN C.[Mensalidade 99] > 0 THEN
                             CASE
                                 WHEN C.[PARCELAS PAGAMENTO] = 1
-                                 AND C.[STATUS MATRICULA] NOT IN ('Matriculado', 'MatrÌculado')
-                                 AND C.TIPOMATRICULA NOT IN ('matricula', 'matrÌcula', 'MatrÌcula')
-                                    THEN C.[VALOR DA MENSALIDADE (PreÁo de Balcao)]
-                                         - (C.[VALOR DA MENSALIDADE (PreÁo de Balcao)] - (CALC.V_OUT * (C.[DISPENSA DE DISCIPLINA] / 100.0)))
+                                 AND C.[STATUS MATRICULA] NOT IN ('Matriculado', 'Matr√≠culado')
+                                 AND C.TIPOMATRICULA NOT IN ('matricula', 'matr√≠cula', 'Matr√≠cula')
+                                    THEN C.[VALOR DA MENSALIDADE (Pre√ßo de Balcao)]
+                                         - (C.[VALOR DA MENSALIDADE (Pre√ßo de Balcao)] - (CALC.V_OUT * (C.[DISPENSA DE DISCIPLINA] / 100.0)))
                                          * (C.[Mensalidade 99] / 100.0)
                                 ELSE (CALC.V_LIQ * C.[PARCELAS PLANO]) + CALC.V_M99
                             END
                         ELSE CALC.V_LIQ * C.[PARCELAS PAGAMENTO]
                     END
 
-                WHEN C.[STATUS MATRICULA] IN ('Cancelado', 'Matricula Trancada', 'MatrÌcula Trancada') THEN
+                WHEN C.[STATUS MATRICULA] IN ('Cancelado', 'Matricula Trancada', 'Matr√≠cula Trancada') THEN
                     CASE
                         WHEN C.[bolsa 100%] > 0 THEN 0.00
                         WHEN C.[Isento MENSALIDADE] <= 0 AND C.[Isento MATRICULA] > 0 AND C.[Mensalidade 99] <= 0
@@ -377,10 +382,10 @@ cte_estimativa_base AS (
                         WHEN C.[Mensalidade 99] > 0 THEN
                             CASE
                                 WHEN C.[PARCELAS PAGAMENTO] = 1
-                                    THEN C.[VALOR DA MENSALIDADE (PreÁo de Balcao)]
-                                         - (C.[VALOR DA MENSALIDADE (PreÁo de Balcao)] - (CALC.V_OUT * (C.[DISPENSA DE DISCIPLINA] / 100.0)))
+                                    THEN C.[VALOR DA MENSALIDADE (Pre√ßo de Balcao)]
+                                         - (C.[VALOR DA MENSALIDADE (Pre√ßo de Balcao)] - (CALC.V_OUT * (C.[DISPENSA DE DISCIPLINA] / 100.0)))
                                          * (C.[Mensalidade 99] / 100.0)
-                                ELSE ((C.[VALOR DA MENSALIDADE (PreÁo de Balcao)] - (CALC.V_OUT * (C.[DISPENSA DE DISCIPLINA] / 100.0))) * C.[PARCELAS PAGAMENTO]) + CALC.V_M99
+                                ELSE ((C.[VALOR DA MENSALIDADE (Pre√ßo de Balcao)] - (CALC.V_OUT * (C.[DISPENSA DE DISCIPLINA] / 100.0))) * C.[PARCELAS PAGAMENTO]) + CALC.V_M99
                             END
                         ELSE CALC.V_LIQ * C.[PARCELAS PAGAMENTO]
                     END
@@ -396,14 +401,14 @@ cte_estimativa_base AS (
     FROM cte_consolidado C
     CROSS APPLY (
         SELECT
-            CAST(C.[VALOR DA MENSALIDADE (PreÁo de Balcao)] * (1.0 - (C.[OUTRAS BOLSAS] / 100.0)) AS DECIMAL(18,4)) AS V_OUT,
-            CAST((C.[VALOR DA MENSALIDADE (PreÁo de Balcao)] * (1.0 - (C.[OUTRAS BOLSAS] / 100.0))) * (1.0 - (C.[DISPENSA DE DISCIPLINA] / 100.0)) AS DECIMAL(18,4)) AS V_LIQ,
-            CAST(C.[VALOR DA MENSALIDADE (PreÁo de Balcao)] * (1.0 - (C.[Mensalidade 99] / 100.0)) AS DECIMAL(18,4)) AS V_M99
+            CAST(C.[VALOR DA MENSALIDADE (Pre√ßo de Balcao)] * (1.0 - (C.[OUTRAS BOLSAS] / 100.0)) AS DECIMAL(18,4)) AS V_OUT,
+            CAST((C.[VALOR DA MENSALIDADE (Pre√ßo de Balcao)] * (1.0 - (C.[OUTRAS BOLSAS] / 100.0))) * (1.0 - (C.[DISPENSA DE DISCIPLINA] / 100.0)) AS DECIMAL(18,4)) AS V_LIQ,
+            CAST(C.[VALOR DA MENSALIDADE (Pre√ßo de Balcao)] * (1.0 - (C.[Mensalidade 99] / 100.0)) AS DECIMAL(18,4)) AS V_M99
     ) CALC
 )
 
 /* ----------------------------------------------------------------------------
-   7. SELECT FINAL ó GR√O ⁄NICO (RA, CODCURSO, IDPERLET)
+   7. SELECT FINAL - GR√ÉO √öNICO (RA, CODCURSO, IDPERLET)
    ---------------------------------------------------------------------------- */
 SELECT
     [RA ALUNO],
@@ -421,7 +426,7 @@ SELECT
     [STATUS MATRICULA],
     TIPO_CURSO,
     PARCEIRO_N_PARCEIRO,
-    [VALOR DA MENSALIDADE (PreÁo de Balcao)],
+    [VALOR DA MENSALIDADE (Pre√ßo de Balcao)],
     [bolsa 100%],
     [DISPENSA DE DISCIPLINA],
     [Mensalidade 99],
@@ -429,14 +434,14 @@ SELECT
     [Isento MATRICULA],
     [Isento MENSALIDADE],
 
-    /* ---- BLOCO REGULAR (MENSALIDADES / MATRÕCULAS) ---- */
+    /* ---- BLOCO REGULAR (MENSALIDADES / MATR√çCULAS) ---- */
     [PARCELAS PAGAMENTO],
     [PARCELAS PAGAS REGULAR],
     [PARCELAS PLANO],
     CAST(
         CASE
             WHEN PARCEIRO_N_PARCEIRO = 'Parceiro' AND TIPO_CURSO = 'Ensino Superior'      THEN VALORBAIXADO_REGULAR_BRUTO * 0.75
-            WHEN PARCEIRO_N_PARCEIRO = 'Parceiro' AND TIPO_CURSO = 'EducaÁ„o a Dist‚ncia' THEN VALORBAIXADO_REGULAR_BRUTO * 0.60
+            WHEN PARCEIRO_N_PARCEIRO = 'Parceiro' AND TIPO_CURSO = 'Educa√ß√£o a Dist√¢ncia' THEN VALORBAIXADO_REGULAR_BRUTO * 0.60
             ELSE VALORBAIXADO_REGULAR_BRUTO
         END
     AS DECIMAL(18,2)) AS VALORBAIXADO_REGULAR,
@@ -449,7 +454,7 @@ SELECT
     CAST(
         CASE
             WHEN PARCEIRO_N_PARCEIRO = 'Parceiro' AND TIPO_CURSO = 'Ensino Superior'      THEN VALORBAIXADO_ACORDO_BRUTO * 0.75
-            WHEN PARCEIRO_N_PARCEIRO = 'Parceiro' AND TIPO_CURSO = 'EducaÁ„o a Dist‚ncia' THEN VALORBAIXADO_ACORDO_BRUTO * 0.60
+            WHEN PARCEIRO_N_PARCEIRO = 'Parceiro' AND TIPO_CURSO = 'Educa√ß√£o a Dist√¢ncia' THEN VALORBAIXADO_ACORDO_BRUTO * 0.60
             ELSE VALORBAIXADO_ACORDO_BRUTO
         END
     AS DECIMAL(18,2)) AS VALORBAIXADO_ACORDO,
@@ -458,17 +463,23 @@ SELECT
     CAST(
         CASE
             WHEN PARCEIRO_N_PARCEIRO = 'Parceiro' AND TIPO_CURSO = 'Ensino Superior'      THEN (VALORBAIXADO_REGULAR_BRUTO + VALORBAIXADO_ACORDO_BRUTO) * 0.75
-            WHEN PARCEIRO_N_PARCEIRO = 'Parceiro' AND TIPO_CURSO = 'EducaÁ„o a Dist‚ncia' THEN (VALORBAIXADO_REGULAR_BRUTO + VALORBAIXADO_ACORDO_BRUTO) * 0.60
+            WHEN PARCEIRO_N_PARCEIRO = 'Parceiro' AND TIPO_CURSO = 'Educa√ß√£o a Dist√¢ncia' THEN (VALORBAIXADO_REGULAR_BRUTO + VALORBAIXADO_ACORDO_BRUTO) * 0.60
             ELSE (VALORBAIXADO_REGULAR_BRUTO + VALORBAIXADO_ACORDO_BRUTO)
         END
     AS DECIMAL(18,2)) AS VALORBAIXADO_TOTAL,
 
-    /* ---- ESTIMATIVA (MÈtodo fiel ‡ v1) ---- */
+    /* ---- ESTIMATIVA (M√©todo fiel √† v1) ---- */
     CAST(
         CASE
+            WHEN [STATUS MATRICULA] IN ('Transf. de Campus/Unidade', 'Transf. de Turno', 'Transf. de Matriz', 'Transf. Interna') THEN
+                CASE
+                    WHEN PARCEIRO_N_PARCEIRO = 'Parceiro' AND TIPO_CURSO = 'Ensino Superior'      THEN VALORBAIXADO_REGULAR_BRUTO * 0.75
+                    WHEN PARCEIRO_N_PARCEIRO = 'Parceiro' AND TIPO_CURSO = 'Educa√ß√£o a Dist√¢ncia' THEN VALORBAIXADO_REGULAR_BRUTO * 0.60
+                    ELSE VALORBAIXADO_REGULAR_BRUTO
+                END
             WHEN PARCEIRO_N_PARCEIRO = 'Parceiro' AND TIPO_CURSO = 'Ensino Superior' THEN
                 (V_M99 * 0.04) + (CAST(V_OUT * 0.75 AS DECIMAL(12,2)) * [PARCELAS PLANO])
-            WHEN PARCEIRO_N_PARCEIRO = 'Parceiro' AND TIPO_CURSO = 'EducaÁ„o a Dist‚ncia' THEN
+            WHEN PARCEIRO_N_PARCEIRO = 'Parceiro' AND TIPO_CURSO = 'Educa√ß√£o a Dist√¢ncia' THEN
                 (V_M99 * 0.00) + (CAST(V_OUT * 0.60 AS DECIMAL(12,2)) * [PARCELAS PLANO])
             WHEN PARCEIRO_N_PARCEIRO = 'Parceiro' AND TIPO_CURSO = 'Semipresencial' THEN
                 (V_M99 * 0.15) + (CAST(V_OUT * 0.85 AS DECIMAL(12,2)) * [PARCELAS PLANO])
@@ -476,4 +487,11 @@ SELECT
         END
     AS DECIMAL(18,2)) AS ESTIMATIVA
 
-FROM cte_estimativa_base;
+FROM cte_estimativa_base
+WHERE NOT (
+    [STATUS MATRICULA] IN ('Transf. de Campus/Unidade', 'Transf. de Turno', 'Transf. de Matriz', 'Transf. Interna')
+    AND VALORBAIXADO_REGULAR_BRUTO = 0
+    AND VALORBAIXADO_ACORDO_BRUTO = 0
+    AND [PARCELAS PAGAMENTO] = 0
+    AND QTD_PARCELAS_ACORDO = 0
+);
