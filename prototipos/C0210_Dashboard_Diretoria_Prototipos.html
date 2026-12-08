@@ -1,0 +1,1996 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Protótipo Dashboard Diretoria — Faturamento Geral (C0210)</title>
+  <style>
+    :root {
+      /* Paleta FAM High Contrast (JSON anexado) */
+      --orange-primary: #EF8022;
+      --orange-secondary: #F6A667;
+      --orange-dark: #D96E1A;
+      --steel-blue: #B0C4DE;
+      --bg-canvas: #F7F7F7;
+      --bg-surface: #FFFFFF;
+      --bg-neutral: #E8E8E8;
+      --text-title: #2D2D2D;
+      --text-label: #5C5C5C;
+      --text-muted: #8B8B8C;
+      --warm-gray: #A38C7F;
+      --good: #2A9D8F;
+      --neutral: #F6A667;
+      --bad: #C0392B;
+
+      --font-main: 'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, sans-serif;
+      --radius-sm: 6px;
+      --radius-md: 10px;
+      --radius-lg: 14px;
+      --shadow-card: 0 2px 8px rgba(45, 45, 45, 0.06);
+      --shadow-hover: 0 6px 18px rgba(45, 45, 45, 0.10);
+    }
+
+    body.font-serif {
+      --font-main: 'Times New Roman', Georgia, serif;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: var(--font-main);
+      background: #1E1E1E;
+      color: var(--text-title);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 16px 20px 40px;
+    }
+
+    /* ================= BARRA DE CONTROLE DO PROTÓTIPO ================= */
+    .proto-toolbar {
+      width: 100%;
+      max-width: 1380px;
+      background: #2A2A2A;
+      color: #F7F7F7;
+      border-radius: 12px;
+      padding: 12px 18px;
+      margin-bottom: 16px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      border: 1px solid #3D3D3D;
+      font-family: 'Segoe UI', sans-serif;
+    }
+
+    .proto-brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .proto-badge {
+      background: var(--orange-primary);
+      color: #FFF;
+      font-size: 11px;
+      font-weight: 700;
+      padding: 3px 8px;
+      border-radius: 999px;
+      letter-spacing: 0.5px;
+      text-transform: uppercase;
+    }
+
+    .proto-brand h1 {
+      font-size: 14px;
+      font-weight: 600;
+      color: #F7F7F7;
+    }
+
+    .proto-brand span {
+      font-size: 12px;
+      color: #B0B0B0;
+    }
+
+    .option-tabs {
+      display: flex;
+      gap: 6px;
+      background: #1B1B1B;
+      padding: 4px;
+      border-radius: 9px;
+    }
+
+    .option-tab {
+      background: transparent;
+      color: #C8C8C8;
+      border: none;
+      padding: 7px 14px;
+      border-radius: 6px;
+      font-size: 12.5px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.18s ease;
+      font-family: 'Segoe UI', sans-serif;
+    }
+
+    .option-tab:hover {
+      color: #FFF;
+      background: #333;
+    }
+
+    .option-tab.active {
+      background: var(--orange-primary);
+      color: #FFF;
+      box-shadow: 0 2px 6px rgba(239, 128, 34, 0.35);
+    }
+
+    .proto-controls {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 12px;
+      color: #CFCFCF;
+    }
+
+    .toggle-btn {
+      background: #383838;
+      color: #EAEAEA;
+      border: 1px solid #4D4D4D;
+      padding: 6px 11px;
+      border-radius: 6px;
+      font-size: 12px;
+      cursor: pointer;
+      font-family: 'Segoe UI', sans-serif;
+      transition: background 0.15s;
+    }
+
+    .toggle-btn:hover {
+      background: #4A4A4A;
+    }
+
+    .toggle-btn.active {
+      border-color: var(--orange-primary);
+      color: var(--orange-secondary);
+    }
+
+    /* ================= DESCRIÇÃO DA OPÇÃO ================= */
+    .option-banner {
+      width: 100%;
+      max-width: 1380px;
+      background: #262626;
+      border-left: 4px solid var(--orange-primary);
+      color: #E0E0E0;
+      padding: 10px 16px;
+      border-radius: 0 8px 8px 0;
+      margin-bottom: 14px;
+      font-size: 12.5px;
+      line-height: 1.45;
+      font-family: 'Segoe UI', sans-serif;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 16px;
+    }
+
+    .option-banner strong {
+      color: #FFF;
+    }
+
+    /* ================= CANVAS POWER BI (16:9) ================= */
+    .pbi-canvas {
+      width: 100%;
+      max-width: 1380px;
+      background: var(--bg-canvas);
+      border-radius: 14px;
+      box-shadow: 0 18px 48px rgba(0, 0, 0, 0.45);
+      overflow: hidden;
+      border: 1px solid #DCDCDC;
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* ================= FILTROS & CABEÇALHO ================= */
+    .dash-header {
+      background: var(--bg-surface);
+      border-bottom: 1px solid var(--bg-neutral);
+      padding: 14px 22px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+    }
+
+    .dash-header.dark-theme {
+      background: var(--text-title);
+      border-bottom: 3px solid var(--orange-primary);
+      color: #F7F7F7;
+    }
+
+    .dash-title-group {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .logo-mark {
+      width: 38px;
+      height: 38px;
+      border-radius: 8px;
+      background: var(--orange-primary);
+      color: #FFF;
+      font-weight: 800;
+      font-size: 15px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      letter-spacing: 0.5px;
+      flex-shrink: 0;
+    }
+
+    .dash-title-group h2 {
+      font-size: 18px;
+      font-weight: 700;
+      color: var(--text-title);
+      line-height: 1.15;
+    }
+
+    .dash-header.dark-theme .dash-title-group h2 {
+      color: #FFFFFF;
+    }
+
+    .dash-title-group p {
+      font-size: 11.5px;
+      color: var(--text-muted);
+      margin-top: 2px;
+    }
+
+    .dash-header.dark-theme .dash-title-group p {
+      color: #C8C8C8;
+    }
+
+    .filters-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .filter-pill {
+      display: flex;
+      flex-direction: column;
+      background: var(--bg-canvas);
+      border: 1px solid #DCDCDC;
+      border-radius: 8px;
+      padding: 4px 10px 5px;
+      min-width: 122px;
+    }
+
+    .dash-header.dark-theme .filter-pill {
+      background: #3A3A3A;
+      border-color: #4E4E4E;
+    }
+
+    .filter-pill label {
+      font-size: 9.5px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.4px;
+      color: var(--text-muted);
+      margin-bottom: 2px;
+    }
+
+    .dash-header.dark-theme .filter-pill label {
+      color: #B8B8B8;
+    }
+
+    .filter-pill select {
+      border: none;
+      background: transparent;
+      font-family: var(--font-main);
+      font-size: 12.5px;
+      font-weight: 600;
+      color: var(--text-title);
+      cursor: pointer;
+      outline: none;
+    }
+
+    .dash-header.dark-theme .filter-pill select {
+      color: #FFFFFF;
+    }
+
+    .dash-header.dark-theme .filter-pill select option {
+      background: #2D2D2D;
+      color: #FFFFFF;
+    }
+
+    .dash-body {
+      padding: 18px 22px 22px;
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+    }
+
+    /* ================= COMPONENTES COMUNS ================= */
+    .badge-yoy {
+      display: inline-flex;
+      align-items: center;
+      gap: 3px;
+      font-size: 11px;
+      font-weight: 700;
+      padding: 2px 7px;
+      border-radius: 999px;
+      white-space: nowrap;
+    }
+
+    .badge-yoy.good {
+      background: rgba(42, 157, 143, 0.13);
+      color: var(--good);
+    }
+
+    .badge-yoy.bad {
+      background: rgba(192, 57, 43, 0.12);
+      color: var(--bad);
+    }
+
+    .badge-yoy.neutral {
+      background: rgba(246, 166, 103, 0.22);
+      color: #B45A10;
+    }
+
+    .progress-track {
+      width: 100%;
+      height: 6px;
+      background: var(--bg-neutral);
+      border-radius: 999px;
+      overflow: hidden;
+      position: relative;
+    }
+
+    .progress-fill {
+      height: 100%;
+      border-radius: 999px;
+      transition: width 0.35s ease;
+    }
+
+    .meta-row {
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }
+
+    .meta-row-top {
+      display: flex;
+      justify-content: space-between;
+      font-size: 10.5px;
+      color: var(--text-label);
+    }
+
+    .meta-row-top strong {
+      color: var(--text-title);
+      font-weight: 700;
+    }
+
+    .section-card {
+      background: var(--bg-surface);
+      border: 1px solid var(--bg-neutral);
+      border-radius: var(--radius-md);
+      padding: 16px 18px;
+      box-shadow: var(--shadow-card);
+    }
+
+    .section-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 12px;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .section-title {
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--text-title);
+    }
+
+    .section-subtitle {
+      font-size: 11px;
+      color: var(--text-muted);
+    }
+
+    .legend-list {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      flex-wrap: wrap;
+      font-size: 11px;
+      color: var(--text-label);
+    }
+
+    .legend-item {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .legend-swatch {
+      width: 10px;
+      height: 10px;
+      border-radius: 3px;
+      display: inline-block;
+    }
+
+    .legend-line {
+      width: 16px;
+      height: 3px;
+      border-radius: 2px;
+      display: inline-block;
+    }
+
+    /* ================= OPÇÃO 1: 5 CARDS SIMÉTRICOS ================= */
+    .opt1-grid {
+      display: grid;
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+      gap: 12px;
+    }
+
+    .kpi-card-v1 {
+      background: var(--bg-surface);
+      border: 1px solid var(--bg-neutral);
+      border-top: 4px solid var(--steel-blue);
+      border-radius: var(--radius-md);
+      padding: 13px 14px;
+      box-shadow: var(--shadow-card);
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+      transition: transform 0.15s ease, box-shadow 0.15s ease;
+    }
+
+    .kpi-card-v1:hover {
+      transform: translateY(-2px);
+      box-shadow: var(--shadow-hover);
+    }
+
+    .kpi-card-v1.is-total {
+      border-top-color: var(--orange-primary);
+      background: linear-gradient(180deg, #FFF9F3 0%, #FFFFFF 45%);
+      border-color: #F3D5B8;
+    }
+
+    .kpi-card-v1.is-med { border-top-color: var(--orange-dark); }
+    .kpi-card-v1.is-pres { border-top-color: var(--text-title); }
+    .kpi-card-v1.is-ead { border-top-color: var(--steel-blue); }
+    .kpi-card-v1.is-semi { border-top-color: var(--warm-gray); }
+
+    .card-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 6px;
+    }
+
+    .card-title {
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--text-title);
+      text-transform: uppercase;
+      letter-spacing: 0.3px;
+    }
+
+    .card-main-value {
+      font-size: 22px;
+      font-weight: 800;
+      color: var(--text-title);
+      line-height: 1.1;
+      letter-spacing: -0.3px;
+    }
+
+    .kpi-card-v1.is-total .card-main-value {
+      color: var(--orange-dark);
+    }
+
+    .card-main-label {
+      font-size: 10px;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      font-weight: 600;
+    }
+
+    .card-sub-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+      padding: 7px 0;
+      border-top: 1px dashed var(--bg-neutral);
+      border-bottom: 1px dashed var(--bg-neutral);
+    }
+
+    .sub-metric {
+      display: flex;
+      flex-direction: column;
+    }
+
+    .sub-metric span {
+      font-size: 9.5px;
+      color: var(--text-muted);
+    }
+
+    .sub-metric strong {
+      font-size: 12.5px;
+      font-weight: 700;
+      color: var(--text-title);
+    }
+
+    .card-footer-students {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      background: var(--bg-canvas);
+      padding: 6px 9px;
+      border-radius: 6px;
+      margin-top: auto;
+    }
+
+    .card-footer-students span {
+      font-size: 10.5px;
+      color: var(--text-label);
+      font-weight: 600;
+    }
+
+    .card-footer-students strong {
+      font-size: 13px;
+      font-weight: 800;
+      color: var(--text-title);
+    }
+
+    .charts-row-2 {
+      display: grid;
+      grid-template-columns: 1.25fr 1fr;
+      gap: 14px;
+    }
+
+    /* ================= OPÇÃO 2: HERO 1 + 4 SEGMENTOS ================= */
+    .opt2-top {
+      display: grid;
+      grid-template-columns: 1.35fr 2fr;
+      gap: 14px;
+    }
+
+    .hero-card {
+      background: linear-gradient(180deg, #FFF8F2 0%, #FFFFFF 55%);
+      color: var(--text-title);
+      border: 1px solid #F0CFAF;
+      border-radius: var(--radius-lg);
+      padding: 18px 20px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 12px;
+      position: relative;
+      overflow: hidden;
+      box-shadow: var(--shadow-card);
+    }
+
+    .hero-card::after {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 6px;
+      height: 100%;
+      background: var(--orange-primary);
+    }
+
+    .hero-eyebrow {
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.7px;
+      text-transform: uppercase;
+      color: var(--orange-dark);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .hero-big-row {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .hero-value {
+      font-size: 32px;
+      font-weight: 800;
+      color: var(--orange-dark);
+      line-height: 1.05;
+    }
+
+    .hero-sublabel {
+      font-size: 11px;
+      color: var(--text-muted);
+    }
+
+    .hero-metrics-strip {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+      background: var(--bg-canvas);
+      border: 1px solid var(--bg-neutral);
+      padding: 10px 12px;
+      border-radius: 8px;
+    }
+
+    .hero-metrics-strip div span {
+      display: block;
+      font-size: 10px;
+      color: var(--text-muted);
+    }
+
+    .hero-metrics-strip div strong {
+      font-size: 14px;
+      color: var(--text-title);
+      font-weight: 700;
+    }
+
+    .hero-metas {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+    }
+
+    .hero-metas .meta-row-top {
+      color: var(--text-label);
+    }
+
+    .hero-metas .meta-row-top strong {
+      color: var(--text-title);
+    }
+
+    .hero-metas .progress-track {
+      background: var(--bg-neutral);
+    }
+
+    .opt2-subgrid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 12px;
+    }
+
+    .kpi-card-v2 {
+      background: var(--bg-surface);
+      border: 1px solid var(--bg-neutral);
+      border-left: 4px solid var(--orange-primary);
+      border-radius: var(--radius-md);
+      padding: 12px 14px;
+      box-shadow: var(--shadow-card);
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .kpi-card-v2-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .kpi-card-v2-numbers {
+      display: grid;
+      grid-template-columns: 1.2fr 1fr 1fr 0.9fr;
+      gap: 6px;
+      align-items: end;
+    }
+
+    .kpi-card-v2-numbers .big {
+      font-size: 18px;
+      font-weight: 800;
+      color: var(--text-title);
+    }
+
+    .kpi-card-v2-numbers .lbl {
+      display: block;
+      font-size: 9.5px;
+      color: var(--text-muted);
+    }
+
+    .kpi-card-v2-numbers .val {
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--text-label);
+    }
+
+    .kpi-card-v2-metas {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      padding-top: 6px;
+      border-top: 1px solid var(--bg-neutral);
+    }
+
+    .opt2-bottom {
+      display: grid;
+      grid-template-columns: 1.75fr 1fr;
+      gap: 14px;
+    }
+
+    .chart-switcher {
+      display: inline-flex;
+      background: var(--bg-canvas);
+      border: 1px solid var(--bg-neutral);
+      border-radius: 7px;
+      padding: 2px;
+      gap: 2px;
+    }
+
+    .chart-switcher button {
+      border: none;
+      background: transparent;
+      padding: 5px 10px;
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--text-label);
+      border-radius: 5px;
+      cursor: pointer;
+      font-family: var(--font-main);
+    }
+
+    .chart-switcher button.active {
+      background: var(--orange-primary);
+      color: #FFF;
+    }
+
+    .gap-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 12px;
+    }
+
+    .gap-table th {
+      text-align: left;
+      font-size: 10px;
+      text-transform: uppercase;
+      color: var(--text-muted);
+      padding: 7px 6px;
+      border-bottom: 2px solid var(--bg-neutral);
+    }
+
+    .gap-table th.num, .gap-table td.num {
+      text-align: right;
+    }
+
+    .gap-table td {
+      padding: 9px 6px;
+      border-bottom: 1px solid #EFEFEF;
+      color: var(--text-title);
+    }
+
+    .gap-table tr.total-row td {
+      font-weight: 800;
+      background: #FFF7F0;
+      border-top: 2px solid var(--orange-secondary);
+      border-bottom: none;
+    }
+
+    /* ================= OPÇÃO 3: SCORECARD HORIZONTAL + YOY ================= */
+    .opt3-scorecards {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .score-header-row {
+      display: grid;
+      grid-template-columns: 1.45fr 1.1fr 1.05fr 0.95fr 0.95fr 1.3fr 1.3fr 0.85fr;
+      gap: 10px;
+      padding: 0 14px 4px;
+      font-size: 10px;
+      font-weight: 700;
+      text-transform: uppercase;
+      color: var(--text-muted);
+      letter-spacing: 0.35px;
+    }
+
+    .score-row {
+      display: grid;
+      grid-template-columns: 1.45fr 1.1fr 1.05fr 0.95fr 0.95fr 1.3fr 1.3fr 0.85fr;
+      gap: 10px;
+      align-items: center;
+      background: var(--bg-surface);
+      border: 1px solid var(--bg-neutral);
+      border-left: 5px solid var(--steel-blue);
+      border-radius: 8px;
+      padding: 10px 14px;
+      box-shadow: 0 1px 4px rgba(0, 0, 0, 0.04);
+    }
+
+    .score-row.is-total {
+      background: #FFF8F2;
+      border-color: #F0CFAF;
+      border-left-color: var(--orange-primary);
+    }
+
+    .score-seg {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-weight: 700;
+      font-size: 13px;
+      color: var(--text-title);
+    }
+
+    .status-dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      flex-shrink: 0;
+    }
+
+    .score-val-main {
+      font-size: 15px;
+      font-weight: 800;
+      color: var(--text-title);
+    }
+
+    .score-val {
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--text-label);
+    }
+
+    .score-students {
+      font-size: 13.5px;
+      font-weight: 800;
+      color: var(--text-title);
+      text-align: right;
+    }
+
+    /* ================= SVG CHART STYLING ================= */
+    .chart-wrap {
+      width: 100%;
+      position: relative;
+    }
+
+    .chart-svg {
+      width: 100%;
+      height: auto;
+      display: block;
+      overflow: visible;
+    }
+
+    .svg-tooltip {
+      position: fixed;
+      pointer-events: none;
+      background: #2D2D2D;
+      color: #F7F7F7;
+      padding: 8px 11px;
+      border-radius: 7px;
+      font-size: 11.5px;
+      line-height: 1.45;
+      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.28);
+      border-left: 3px solid var(--orange-primary);
+      opacity: 0;
+      transition: opacity 0.12s ease;
+      z-index: 9999;
+      font-family: 'Segoe UI', sans-serif;
+    }
+
+    .bar-hover {
+      cursor: pointer;
+      transition: opacity 0.15s;
+    }
+
+    .bar-hover:hover {
+      opacity: 0.82;
+    }
+
+    /* ================= RODAPÉ INFORMATIVO ================= */
+    .dash-footer {
+      background: #EFEFEF;
+      border-top: 1px solid #E0E0E0;
+      padding: 8px 22px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 10.5px;
+      color: var(--text-muted);
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .palette-chips {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .chip {
+      width: 12px;
+      height: 12px;
+      border-radius: 3px;
+      border: 1px solid rgba(0,0,0,0.12);
+    }
+
+    @media (max-width: 1120px) {
+      .opt1-grid { grid-template-columns: repeat(2, 1fr); }
+      .opt2-top, .opt2-bottom, .charts-row-2 { grid-template-columns: 1fr; }
+      .score-header-row { display: none; }
+      .score-row { grid-template-columns: repeat(2, 1fr); }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- BARRA DO PROTÓTIPO -->
+  <div class="proto-toolbar">
+    <div class="proto-brand">
+      <span class="proto-badge">Protótipo BI</span>
+      <div>
+        <h1>Dashboard Diretoria — Faturamento Geral (C0210 v3)</h1>
+        <span>3 opções de design • Paleta FAM High Contrast • Dados simulados interativos</span>
+      </div>
+    </div>
+
+    <div class="option-tabs" role="tablist">
+      <button class="option-tab" data-opt="1">Opção 1: Clássico 5 Colunas</button>
+      <button class="option-tab active" data-opt="2">Opção 2: Hero 1+4 + Gap</button>
+      <button class="option-tab" data-opt="3">Opção 3: Scorecard + YoY</button>
+    </div>
+
+    <div class="proto-controls">
+      <button class="toggle-btn" id="btnFontToggle" title="Alternar entre Segoe UI (padrão executivo BI) e Times New Roman (definida no JSON)">
+        Fonte: Segoe UI
+      </button>
+    </div>
+  </div>
+
+  <!-- RESUMO DA OPÇÃO SELECIONADA -->
+  <div class="option-banner" id="optionBanner"></div>
+
+  <!-- CANVAS POWER BI -->
+  <div class="pbi-canvas" id="pbiCanvas">
+    <!-- Renderizado via JS -->
+  </div>
+
+  <!-- TOOLTIP FLUTUANTE -->
+  <div class="svg-tooltip" id="svgTooltip"></div>
+
+  <script>
+    /* =========================================================================
+       DADOS SIMULADOS REALISTAS (BASEADOS NA ESTRUTURA DA QUERY C0210 v3)
+       ========================================================================= */
+    const BASE_SEGMENTS = {
+      '2027/1': {
+        compareLabel: '2026/1',
+        mesesDecorridos: 4,
+        segments: [
+          {
+            id: 'medicina',
+            name: 'Medicina',
+            color: '#D96E1A',
+            pago: 18450000,
+            estimativa: 23800000,
+            pagoAnterior: 16920000,
+            metaTotal: 24500000,
+            metaMensal: 4083333,
+            alunos: 642,
+            metaAlunos: 660
+          },
+          {
+            id: 'presencial',
+            name: 'Presencial (s/ Med)',
+            color: '#2D2D2D',
+            pago: 11280000,
+            estimativa: 16450000,
+            pagoAnterior: 10640000,
+            metaTotal: 17200000,
+            metaMensal: 2866667,
+            alunos: 5420,
+            metaAlunos: 5650
+          },
+          {
+            id: 'ead',
+            name: 'EaD + Semi-Digital',
+            color: '#B0C4DE',
+            pago: 7920000,
+            estimativa: 12180000,
+            pagoAnterior: 6850000,
+            metaTotal: 11800000,
+            metaMensal: 1966667,
+            alunos: 9840,
+            metaAlunos: 9500
+          },
+          {
+            id: 'semi',
+            name: 'Semi-Presencial',
+            color: '#A38C7F',
+            pago: 3640000,
+            estimativa: 5420000,
+            pagoAnterior: 3890000,
+            metaTotal: 5900000,
+            metaMensal: 983333,
+            alunos: 2310,
+            metaAlunos: 2550
+          }
+        ],
+        monthly: [
+          { mes: 'Out/26', fatPago: 3850000, fatEst: 5400000, fatAnt: 3420000, metaFat: 5200000, alunos: 2150, metaAlunos: 2050 },
+          { mes: 'Nov/26', fatPago: 5620000, fatEst: 7900000, fatAnt: 5110000, metaFat: 7600000, alunos: 3180, metaAlunos: 3100 },
+          { mes: 'Dez/26', fatPago: 7940000, fatEst: 11200000, fatAnt: 7450000, metaFat: 11500000, alunos: 4220, metaAlunos: 4350 },
+          { mes: 'Jan/27', fatPago: 11480000, fatEst: 15800000, fatAnt: 10580000, metaFat: 16200000, alunos: 4680, metaAlunos: 4800 },
+          { mes: 'Fev/27', fatPago: 8420000, fatEst: 11950000, fatAnt: 7920000, metaFat: 12800000, alunos: 2890, metaAlunos: 2950 },
+          { mes: 'Mar/27', fatPago: 3980000, fatEst: 5600000, fatAnt: 3820000, metaFat: 6100000, alunos: 1092, metaAlunos: 1110 }
+        ],
+        weekly: [
+          { mes: 'S01', periodo: '05/10–11/10', fase: 'Abertura Captação', fatPago: 1420000, fatEst: 1980000, fatAnt: 1290000, metaFat: 1900000, alunos: 790, metaAlunos: 750 },
+          { mes: 'S02', periodo: '12/10–18/10', fase: 'Captação', fatPago: 2430000, fatEst: 3420000, fatAnt: 2130000, metaFat: 3300000, alunos: 1360, metaAlunos: 1300 },
+          { mes: 'S03', periodo: '02/11–08/11', fase: 'Captação + Remat.', fatPago: 2680000, fatEst: 3750000, fatAnt: 2420000, metaFat: 3650000, alunos: 1510, metaAlunos: 1480 },
+          { mes: 'S04', periodo: '16/11–22/11', fase: 'Captação + Remat.', fatPago: 2940000, fatEst: 4150000, fatAnt: 2690000, metaFat: 3950000, alunos: 1670, metaAlunos: 1620 },
+          { mes: 'S05', periodo: '07/12–13/12', fase: 'Pico Rematrícula', fatPago: 3820000, fatEst: 5380000, fatAnt: 3560000, metaFat: 5500000, alunos: 2040, metaAlunos: 2100 },
+          { mes: 'S06', periodo: '14/12–20/12', fase: 'Pico Rematrícula', fatPago: 4120000, fatEst: 5820000, fatAnt: 3890000, metaFat: 6000000, alunos: 2180, metaAlunos: 2250 },
+          { mes: 'S07', periodo: '04/01–10/01', fase: 'Virada Jan / Vest.', fatPago: 5450000, fatEst: 7520000, fatAnt: 4980000, metaFat: 7700000, alunos: 2240, metaAlunos: 2300 },
+          { mes: 'S08', periodo: '18/01–24/01', fase: 'Pico Captação', fatPago: 6030000, fatEst: 8280000, fatAnt: 5600000, metaFat: 8500000, alunos: 2440, metaAlunos: 2500 },
+          { mes: 'S09', periodo: '01/02–07/02', fase: 'Início das Aulas', fatPago: 4680000, fatEst: 6620000, fatAnt: 4380000, metaFat: 7100000, alunos: 1620, metaAlunos: 1650 },
+          { mes: 'S10', periodo: '15/02–21/02', fase: 'Retardatários', fatPago: 3740000, fatEst: 5330000, fatAnt: 3540000, metaFat: 5700000, alunos: 1270, metaAlunos: 1300 },
+          { mes: 'S11', periodo: '01/03–07/03', fase: 'Fechamento', fatPago: 2410000, fatEst: 3380000, fatAnt: 2290000, metaFat: 3650000, alunos: 672, metaAlunos: 680 },
+          { mes: 'S12', periodo: '08/03–14/03', fase: 'Encerramento', fatPago: 1570000, fatEst: 2220000, fatAnt: 1530000, metaFat: 2450000, alunos: 420, metaAlunos: 430 }
+        ]
+      },
+      '2026/2': {
+        compareLabel: '2025/2',
+        mesesDecorridos: 6,
+        segments: [
+          {
+            id: 'medicina',
+            name: 'Medicina',
+            color: '#D96E1A',
+            pago: 21900000,
+            estimativa: 22400000,
+            pagoAnterior: 20100000,
+            metaTotal: 22000000,
+            metaMensal: 3666667,
+            alunos: 618,
+            metaAlunos: 610
+          },
+          {
+            id: 'presencial',
+            name: 'Presencial (s/ Med)',
+            color: '#2D2D2D',
+            pago: 14120000,
+            estimativa: 15100000,
+            pagoAnterior: 13850000,
+            metaTotal: 15500000,
+            metaMensal: 2583333,
+            alunos: 5080,
+            metaAlunos: 5200
+          },
+          {
+            id: 'ead',
+            name: 'EaD + Semi-Digital',
+            color: '#B0C4DE',
+            pago: 9850000,
+            estimativa: 10920000,
+            pagoAnterior: 8740000,
+            metaTotal: 10500000,
+            metaMensal: 1750000,
+            alunos: 8910,
+            metaAlunos: 8600
+          },
+          {
+            id: 'semi',
+            name: 'Semi-Presencial',
+            color: '#A38C7F',
+            pago: 4680000,
+            estimativa: 5150000,
+            pagoAnterior: 4820000,
+            metaTotal: 5400000,
+            metaMensal: 900000,
+            alunos: 2190,
+            metaAlunos: 2300
+          }
+        ],
+        monthly: [
+          { mes: 'Mai/26', fatPago: 4620000, fatEst: 4950000, fatAnt: 4200000, metaFat: 4800000, alunos: 1920, metaAlunos: 1850 },
+          { mes: 'Jun/26', fatPago: 7180000, fatEst: 7650000, fatAnt: 6810000, metaFat: 7500000, alunos: 2890, metaAlunos: 2800 },
+          { mes: 'Jul/26', fatPago: 13850000, fatEst: 14600000, fatAnt: 12900000, metaFat: 14400000, alunos: 4480, metaAlunos: 4400 },
+          { mes: 'Ago/26', fatPago: 14200000, fatEst: 15100000, fatAnt: 13500000, metaFat: 15200000, alunos: 4320, metaAlunos: 4450 },
+          { mes: 'Set/26', fatPago: 6840000, fatEst: 7220000, fatAnt: 6410000, metaFat: 7300000, alunos: 2140, metaAlunos: 2150 },
+          { mes: 'Out/26', fatPago: 3860000, fatEst: 4050000, fatAnt: 3690000, metaFat: 4200000, alunos: 1048, metaAlunos: 1060 }
+        ],
+        weekly: [
+          { mes: 'S01', periodo: '04/05–10/05', fase: 'Abertura Captação', fatPago: 1980000, fatEst: 2120000, fatAnt: 1810000, metaFat: 2050000, alunos: 820, metaAlunos: 790 },
+          { mes: 'S02', periodo: '18/05–24/05', fase: 'Captação', fatPago: 2640000, fatEst: 2830000, fatAnt: 2390000, metaFat: 2750000, alunos: 1100, metaAlunos: 1060 },
+          { mes: 'S03', periodo: '01/06–07/06', fase: 'Captação + Remat.', fatPago: 3420000, fatEst: 3650000, fatAnt: 3240000, metaFat: 3580000, alunos: 1380, metaAlunos: 1340 },
+          { mes: 'S04', periodo: '15/06–21/06', fase: 'Captação + Remat.', fatPago: 3760000, fatEst: 4000000, fatAnt: 3570000, metaFat: 3920000, alunos: 1510, metaAlunos: 1460 },
+          { mes: 'S05', periodo: '06/07–12/07', fase: 'Pico Rematrícula', fatPago: 6650000, fatEst: 7020000, fatAnt: 6180000, metaFat: 6900000, alunos: 2160, metaAlunos: 2120 },
+          { mes: 'S06', periodo: '20/07–26/07', fase: 'Pico Rematrícula', fatPago: 7200000, fatEst: 7580000, fatAnt: 6720000, metaFat: 7500000, alunos: 2320, metaAlunos: 2280 },
+          { mes: 'S07', periodo: '03/08–09/08', fase: 'Início das Aulas', fatPago: 7480000, fatEst: 7950000, fatAnt: 7100000, metaFat: 8000000, alunos: 2280, metaAlunos: 2340 },
+          { mes: 'S08', periodo: '17/08–23/08', fase: 'Pico Captação', fatPago: 6720000, fatEst: 7150000, fatAnt: 6400000, metaFat: 7200000, alunos: 2040, metaAlunos: 2110 },
+          { mes: 'S09', periodo: '07/09–13/09', fase: 'Retardatários', fatPago: 3740000, fatEst: 3950000, fatAnt: 3510000, metaFat: 4000000, alunos: 1180, metaAlunos: 1190 },
+          { mes: 'S10', periodo: '21/09–27/09', fase: 'Retardatários', fatPago: 3100000, fatEst: 3270000, fatAnt: 2900000, metaFat: 3300000, alunos: 960, metaAlunos: 960 },
+          { mes: 'S11', periodo: '05/10–11/10', fase: 'Fechamento', fatPago: 2240000, fatEst: 2350000, fatAnt: 2140000, metaFat: 2450000, alunos: 618, metaAlunos: 625 },
+          { mes: 'S12', periodo: '12/10–18/10', fase: 'Encerramento', fatPago: 1620000, fatEst: 1700000, fatAnt: 1550000, metaFat: 1750000, alunos: 430, metaAlunos: 435 }
+        ]
+      }
+    };
+
+    /* Multiplicadores para simular filtros interativos */
+    const FILTER_FACTORS = {
+      unidade: { 'Todas': 1.0, 'Paulista': 0.56, 'Mooca': 0.24, 'EaD': 0.20 },
+      tipoMat: { 'Todos': 1.0, 'Matrícula (Calouro)': 0.34, 'Rematrícula (Veterano)': 0.58, 'Retomada / DP': 0.08 },
+      status: { 'Ativos (Matric. + Pré)': 1.0, 'Somente Matriculado': 0.91, 'Todos (incl. Cancel./Tranc.)': 1.06 }
+    };
+
+    const OPTION_DESCRIPTIONS = {
+      1: '<strong>Opção 1 — Executivo Clássico (5 Colunas Simétricas):</strong> Todos os 5 cards lado a lado no mesmo plano visual (Geral destacado em Laranja FAM à esquerda + 4 segmentos). Ideal para leitura comparativa rápida e direta em tela widescreen. Na base, dois gráficos paralelos separam Faturamento Mensal vs Meta e Volumetria Mensal vs Meta.',
+      2: '<strong>Opção 2 — Hero Consolidado (1+4) + Painel de Gap (Versão Clara):</strong> Cabeçalho e <strong>Card 1 (Geral)</strong> em fundo claro de alto contraste com destaque em Laranja FAM à esquerda, liberando espaço horizontal para os 4 segmentos em grade 2×2. Na base, gráfico mensal com alternância de visão (Faturamento / Volumetria / Combinado) ao lado da tabela de desvio (Gap R$ e Alunos).',
+      3: '<strong>Opção 3 — Scorecard Executivo Horizontal + Comparativo YoY:</strong> Organiza os 5 cards em faixas horizontais estruturadas com alinhamento vertical de colunas e faróis de status (verde/âmbar/vermelho) — excelente para diretoria comparar os 6 KPIs sem poluição visual. Na base, gráficos mensais comparam Realizado vs Semestre Par Anterior + Meta.'
+    };
+
+    let state = {
+      option: 2,
+      periodo: '2027/1',
+      unidade: 'Todas',
+      tipoMat: 'Todos',
+      status: 'Ativos (Matric. + Pré)',
+      opt2ChartMode: 'faturamento', // faturamento | volumetria | combo
+      granularity: 'mensal' // mensal | semanal
+    };
+
+    /* ================= FORMATADORES ================= */
+    const fmtBRL = (v) => {
+      if (v >= 1e6) return 'R$ ' + (v / 1e6).toFixed(2).replace('.', ',') + 'M';
+      if (v >= 1e3) return 'R$ ' + (v / 1e3).toFixed(0).replace('.', ',') + 'k';
+      return 'R$ ' + v.toFixed(0);
+    };
+
+    const fmtBRLFull = (v) =>
+      v.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL', maximumFractionDigits: 0 });
+
+    const fmtInt = (v) => Math.round(v).toLocaleString('pt-BR');
+    const fmtPct = (v) => (v * 100).toFixed(1).replace('.', ',') + '%';
+    const fmtDelta = (v) => (v >= 0 ? '+' : '') + (v * 100).toFixed(1).replace('.', ',') + '%';
+
+    function getStatusColor(pct) {
+      if (pct >= 0.95) return '#2A9D8F';
+      if (pct >= 0.85) return '#F6A667';
+      return '#C0392B';
+    }
+
+    function getDeltaClass(delta) {
+      if (delta >= 0.02) return 'good';
+      if (delta <= -0.02) return 'bad';
+      return 'neutral';
+    }
+
+    /* ================= CÁLCULO DOS DADOS FILTRADOS ================= */
+    function getFilteredData() {
+      const base = BASE_SEGMENTS[state.periodo];
+      const f =
+        FILTER_FACTORS.unidade[state.unidade] *
+        FILTER_FACTORS.tipoMat[state.tipoMat] *
+        FILTER_FACTORS.status[state.status];
+
+      const segments = base.segments.map((s) => {
+        const pago = s.pago * f;
+        const estimativa = s.estimativa * f;
+        const pagoAnterior = s.pagoAnterior * f;
+        const metaTotal = s.metaTotal * f;
+        const metaMensal = s.metaMensal * f;
+        const alunos = Math.max(1, Math.round(s.alunos * f));
+        const metaAlunos = Math.max(1, Math.round(s.metaAlunos * f));
+        const mediaMensal = estimativa / 6;
+        const yoy = pagoAnterior > 0 ? (pago - pagoAnterior) / pagoAnterior : 0;
+        const atingMetaTotal = metaTotal > 0 ? estimativa / metaTotal : 0;
+        const atingMetaMensal = metaMensal > 0 ? mediaMensal / metaMensal : 0;
+        return {
+          ...s,
+          pago, estimativa, pagoAnterior, metaTotal, metaMensal,
+          alunos, metaAlunos, mediaMensal, yoy, atingMetaTotal, atingMetaMensal
+        };
+      });
+
+      const total = segments.reduce((acc, s) => ({
+        id: 'geral',
+        name: 'Faturamento Geral',
+        color: '#EF8022',
+        pago: acc.pago + s.pago,
+        estimativa: acc.estimativa + s.estimativa,
+        pagoAnterior: acc.pagoAnterior + s.pagoAnterior,
+        metaTotal: acc.metaTotal + s.metaTotal,
+        metaMensal: acc.metaMensal + s.metaMensal,
+        alunos: acc.alunos + s.alunos,
+        metaAlunos: acc.metaAlunos + s.metaAlunos
+      }), { pago: 0, estimativa: 0, pagoAnterior: 0, metaTotal: 0, metaMensal: 0, alunos: 0, metaAlunos: 0 });
+
+      total.mediaMensal = total.estimativa / 6;
+      total.yoy = total.pagoAnterior > 0 ? (total.pago - total.pagoAnterior) / total.pagoAnterior : 0;
+      total.atingMetaTotal = total.metaTotal > 0 ? total.estimativa / total.metaTotal : 0;
+      total.atingMetaMensal = total.metaMensal > 0 ? total.mediaMensal / total.metaMensal : 0;
+
+      const scaleSeries = (arr) => arr.map((m) => ({
+        mes: m.mes,
+        periodo: m.periodo || '',
+        fase: m.fase || '',
+        fatPago: m.fatPago * f,
+        fatEst: m.fatEst * f,
+        fatAnt: m.fatAnt * f,
+        metaFat: m.metaFat * f,
+        alunos: Math.max(1, Math.round(m.alunos * f)),
+        metaAlunos: Math.max(1, Math.round(m.metaAlunos * f))
+      }));
+
+      const monthly = scaleSeries(base.monthly);
+      const weekly = scaleSeries(base.weekly);
+
+      return {
+        compareLabel: base.compareLabel,
+        allFive: [total, ...segments],
+        total,
+        segments,
+        monthly,
+        weekly
+      };
+    }
+
+    /* ================= CABEÇALHO + FILTROS ================= */
+    function renderHeader(dark = false) {
+      const makeOpts = (obj, current) =>
+        Object.keys(obj)
+          .map((k) => `<option value="${k}" ${k === current ? 'selected' : ''}>${k}</option>`)
+          .join('');
+
+      return `
+        <header class="dash-header ${dark ? 'dark-theme' : ''}">
+          <div class="dash-title-group">
+            <div class="logo-mark">FAM</div>
+            <div>
+              <h2>Painel Executivo de Faturamento</h2>
+              <p>Base C0210 v3 • Comparativo ${state.periodo} vs ${BASE_SEGMENTS[state.periodo].compareLabel} • Atualizado em 08/12/2026</p>
+            </div>
+          </div>
+
+          <div class="filters-bar">
+            <div class="filter-pill">
+              <label>Período Letivo</label>
+              <select data-filter="periodo">
+                <option value="2027/1" ${state.periodo === '2027/1' ? 'selected' : ''}>2027/1</option>
+                <option value="2026/2" ${state.periodo === '2026/2' ? 'selected' : ''}>2026/2</option>
+              </select>
+            </div>
+            <div class="filter-pill">
+              <label>Unidade</label>
+              <select data-filter="unidade">${makeOpts(FILTER_FACTORS.unidade, state.unidade)}</select>
+            </div>
+            <div class="filter-pill">
+              <label>Tipo Matrícula</label>
+              <select data-filter="tipoMat">${makeOpts(FILTER_FACTORS.tipoMat, state.tipoMat)}</select>
+            </div>
+            <div class="filter-pill">
+              <label>Status</label>
+              <select data-filter="status">${makeOpts(FILTER_FACTORS.status, state.status)}</select>
+            </div>
+          </div>
+        </header>
+      `;
+    }
+
+    /* ================= GRÁFICOS SVG PUROS ================= */
+    function renderRevenueChartSVG(monthly, showYoY = false) {
+      const W = 680, H = 225;
+      const pad = { top: 24, right: 20, bottom: 30, left: 54 };
+      const plotW = W - pad.left - pad.right;
+      const plotH = H - pad.top - pad.bottom;
+
+      const maxVal = Math.max(
+        ...monthly.flatMap((m) => [m.fatEst, m.metaFat, m.fatPago, showYoY ? m.fatAnt : 0])
+      ) * 1.15;
+
+      const y = (v) => pad.top + plotH - (v / maxVal) * plotH;
+      const step = plotW / monthly.length;
+
+      // Grid lines
+      let gridHtml = '';
+      for (let i = 0; i <= 4; i++) {
+        const val = (maxVal / 4) * i;
+        const gy = y(val);
+        gridHtml += `
+          <line x1="${pad.left}" y1="${gy}" x2="${W - pad.right}" y2="${gy}" stroke="#EAEAEA" stroke-width="1" />
+          <text x="${pad.left - 8}" y="${gy + 4}" text-anchor="end" font-size="10" fill="#8B8B8C">${fmtBRL(val)}</text>
+        `;
+      }
+
+      let barsHtml = '';
+      let linePoints = [];
+
+      const isWeekly = monthly.length > 8;
+      monthly.forEach((m, idx) => {
+        const cx = pad.left + idx * step + step / 2;
+        const barW = isWeekly ? (showYoY ? 12 : 15) : (showYoY ? 20 : 24);
+        const titleLine = m.periodo ? `<strong>${m.mes} (${m.periodo})</strong><br/><span style="color:#F6A667">${m.fase}</span>` : `<strong>${m.mes}</strong>`;
+
+        if (showYoY) {
+          // Semestre anterior vs Estimativa atual vs Pago
+          const hAnt = plotH - (y(m.fatAnt) - pad.top);
+          const hEst = plotH - (y(m.fatEst) - pad.top);
+          const hPago = plotH - (y(m.fatPago) - pad.top);
+
+          const tip = `${titleLine}<br/>Pago ${state.periodo}: ${fmtBRLFull(m.fatPago)}<br/>Estimativa: ${fmtBRLFull(m.fatEst)}<br/>Semestre Par Ant.: ${fmtBRLFull(m.fatAnt)}<br/>Meta: ${fmtBRLFull(m.metaFat)}`;
+
+          barsHtml += `
+            <rect class="bar-hover" x="${cx - barW - 2}" y="${y(m.fatAnt)}" width="${barW}" height="${hAnt}" rx="3" fill="#B0C4DE" data-tip="${tip}" />
+            <rect class="bar-hover" x="${cx + 2}" y="${y(m.fatEst)}" width="${barW}" height="${hEst}" rx="3" fill="#F6A667" opacity="0.55" data-tip="${tip}" />
+            <rect class="bar-hover" x="${cx + 2}" y="${y(m.fatPago)}" width="${barW}" height="${hPago}" rx="3" fill="#EF8022" data-tip="${tip}" />
+          `;
+        } else {
+          // Estimativa (fundo suave) + Pago (laranja forte)
+          const hEst = plotH - (y(m.fatEst) - pad.top);
+          const hPago = plotH - (y(m.fatPago) - pad.top);
+          const ating = fmtPct(m.fatEst / m.metaFat);
+          const tip = `${titleLine}<br/>Valor Pago: ${fmtBRLFull(m.fatPago)}<br/>Estimativa: ${fmtBRLFull(m.fatEst)}<br/>Meta: ${fmtBRLFull(m.metaFat)}<br/>Atingimento (Est.): <strong>${ating}</strong>`;
+          const outerPad = isWeekly ? 4 : 7;
+
+          barsHtml += `
+            <rect class="bar-hover" x="${cx - barW / 2 - outerPad}" y="${y(m.fatEst)}" width="${barW + outerPad * 2}" height="${hEst}" rx="4" fill="#F6A667" opacity="0.48" data-tip="${tip}" />
+            <rect class="bar-hover" x="${cx - barW / 2}" y="${y(m.fatPago)}" width="${barW}" height="${hPago}" rx="4" fill="#EF8022" data-tip="${tip}" />
+            ${isWeekly ? '' : `<text x="${cx}" y="${y(m.fatEst) - 5}" text-anchor="middle" font-size="9.5" font-weight="700" fill="#5C5C5C">${fmtBRL(m.fatEst)}</text>`}
+          `;
+        }
+
+        barsHtml += `<text x="${cx}" y="${H - 9}" text-anchor="middle" font-size="${isWeekly ? '9.5' : '10.5'}" font-weight="600" fill="#5C5C5C">${m.mes}</text>`;
+        linePoints.push(`${cx},${y(m.metaFat)}`);
+      });
+
+      const dotsHtml = monthly.map((m, idx) => {
+        const cx = pad.left + idx * step + step / 2;
+        const cy = y(m.metaFat);
+        return `<circle cx="${cx}" cy="${cy}" r="4" fill="#FFFFFF" stroke="#2D2D2D" stroke-width="2.2" />`;
+      }).join('');
+
+      return `
+        <svg class="chart-svg" viewBox="0 0 ${W} ${H}">
+          ${gridHtml}
+          ${barsHtml}
+          <polyline fill="none" stroke="#2D2D2D" stroke-width="2.5" stroke-dasharray="5,3" points="${linePoints.join(' ')}" />
+          ${dotsHtml}
+        </svg>
+      `;
+    }
+
+    function renderVolumeChartSVG(monthly) {
+      const W = 540, H = 225;
+      const pad = { top: 24, right: 20, bottom: 30, left: 46 };
+      const plotW = W - pad.left - pad.right;
+      const plotH = H - pad.top - pad.bottom;
+
+      const maxVal = Math.max(...monthly.flatMap((m) => [m.alunos, m.metaAlunos])) * 1.18;
+      const y = (v) => pad.top + plotH - (v / maxVal) * plotH;
+      const step = plotW / monthly.length;
+
+      let gridHtml = '';
+      for (let i = 0; i <= 4; i++) {
+        const val = (maxVal / 4) * i;
+        const gy = y(val);
+        gridHtml += `
+          <line x1="${pad.left}" y1="${gy}" x2="${W - pad.right}" y2="${gy}" stroke="#EAEAEA" stroke-width="1" />
+          <text x="${pad.left - 8}" y="${gy + 4}" text-anchor="end" font-size="10" fill="#8B8B8C">${fmtInt(val)}</text>
+        `;
+      }
+
+      let barsHtml = '';
+      let linePoints = [];
+
+      const isWeekly = monthly.length > 8;
+      monthly.forEach((m, idx) => {
+        const cx = pad.left + idx * step + step / 2;
+        const barW = isWeekly ? 20 : 28;
+        const hAl = plotH - (y(m.alunos) - pad.top);
+        const pct = m.alunos / m.metaAlunos;
+        const barColor = pct >= 1 ? '#2A9D8F' : '#B0C4DE';
+        const titleLine = m.periodo ? `<strong>${m.mes} (${m.periodo}) — Volumetria</strong><br/><span style="color:#F6A667">${m.fase}</span>` : `<strong>${m.mes} — Volumetria</strong>`;
+        const tip = `${titleLine}<br/>Alunos Matriculados: <strong>${fmtInt(m.alunos)}</strong><br/>Meta de Alunos: ${fmtInt(m.metaAlunos)}<br/>Atingimento: <strong>${fmtPct(pct)}</strong>`;
+
+        barsHtml += `
+          <rect class="bar-hover" x="${cx - barW / 2}" y="${y(m.alunos)}" width="${barW}" height="${hAl}" rx="4" fill="${barColor}" data-tip="${tip}" />
+          ${isWeekly ? '' : `<text x="${cx}" y="${y(m.alunos) - 5}" text-anchor="middle" font-size="9.5" font-weight="700" fill="#5C5C5C">${fmtInt(m.alunos)}</text>`}
+          <text x="${cx}" y="${H - 9}" text-anchor="middle" font-size="${isWeekly ? '9.5' : '10.5'}" font-weight="600" fill="#5C5C5C">${m.mes}</text>
+        `;
+        linePoints.push(`${cx},${y(m.metaAlunos)}`);
+      });
+
+      const dotsHtml = monthly.map((m, idx) => {
+        const cx = pad.left + idx * step + step / 2;
+        const cy = y(m.metaAlunos);
+        return `<circle cx="${cx}" cy="${cy}" r="4" fill="#FFFFFF" stroke="#EF8022" stroke-width="2.2" />`;
+      }).join('');
+
+      return `
+        <svg class="chart-svg" viewBox="0 0 ${W} ${H}">
+          ${gridHtml}
+          ${barsHtml}
+          <polyline fill="none" stroke="#EF8022" stroke-width="2.5" points="${linePoints.join(' ')}" />
+          ${dotsHtml}
+        </svg>
+      `;
+    }
+
+    function renderComboChartSVG(monthly) {
+      const W = 740, H = 235;
+      const pad = { top: 26, right: 48, bottom: 30, left: 54 };
+      const plotW = W - pad.left - pad.right;
+      const plotH = H - pad.top - pad.bottom;
+
+      const maxFat = Math.max(...monthly.flatMap((m) => [m.fatEst, m.metaFat])) * 1.15;
+      const maxAl = Math.max(...monthly.flatMap((m) => [m.alunos, m.metaAlunos])) * 1.25;
+
+      const yF = (v) => pad.top + plotH - (v / maxFat) * plotH;
+      const yA = (v) => pad.top + plotH - (v / maxAl) * plotH;
+      const step = plotW / monthly.length;
+
+      let gridHtml = '';
+      for (let i = 0; i <= 4; i++) {
+        const vf = (maxFat / 4) * i;
+        const va = (maxAl / 4) * i;
+        const gy = yF(vf);
+        gridHtml += `
+          <line x1="${pad.left}" y1="${gy}" x2="${W - pad.right}" y2="${gy}" stroke="#EAEAEA" stroke-width="1" />
+          <text x="${pad.left - 8}" y="${gy + 4}" text-anchor="end" font-size="10" fill="#8B8B8C">${fmtBRL(vf)}</text>
+          <text x="${W - pad.right + 8}" y="${gy + 4}" text-anchor="start" font-size="10" fill="#5C5C5C">${fmtInt(va)}</text>
+        `;
+      }
+
+      let barsHtml = '';
+      let ptsMeta = [];
+      let ptsAlunos = [];
+
+      const isWeekly = monthly.length > 8;
+      monthly.forEach((m, idx) => {
+        const cx = pad.left + idx * step + step / 2;
+        const hEst = plotH - (yF(m.fatEst) - pad.top);
+        const hPago = plotH - (yF(m.fatPago) - pad.top);
+        const titleLine = m.periodo ? `<strong>${m.mes} (${m.periodo}) — Combinada</strong><br/><span style="color:#F6A667">${m.fase}</span>` : `<strong>${m.mes} (Visão Combinada)</strong>`;
+        const tip = `${titleLine}<br/>Pago: ${fmtBRLFull(m.fatPago)} | Est.: ${fmtBRLFull(m.fatEst)}<br/>Meta Fat.: ${fmtBRLFull(m.metaFat)}<br/>Alunos: <strong>${fmtInt(m.alunos)}</strong> (Meta: ${fmtInt(m.metaAlunos)})`;
+        const wOuter = isWeekly ? 22 : 38;
+        const wInner = isWeekly ? 14 : 24;
+
+        barsHtml += `
+          <rect class="bar-hover" x="${cx - wOuter / 2}" y="${yF(m.fatEst)}" width="${wOuter}" height="${hEst}" rx="4" fill="#F6A667" opacity="0.45" data-tip="${tip}" />
+          <rect class="bar-hover" x="${cx - wInner / 2}" y="${yF(m.fatPago)}" width="${wInner}" height="${hPago}" rx="4" fill="#EF8022" data-tip="${tip}" />
+          <text x="${cx}" y="${H - 9}" text-anchor="middle" font-size="${isWeekly ? '9.5' : '10.5'}" font-weight="600" fill="#5C5C5C">${m.mes}</text>
+        `;
+        ptsMeta.push(`${cx},${yF(m.metaFat)}`);
+        ptsAlunos.push(`${cx},${yA(m.alunos)}`);
+      });
+
+      const dotsAl = monthly.map((m, idx) => {
+        const cx = pad.left + idx * step + step / 2;
+        return `<circle cx="${cx}" cy="${yA(m.alunos)}" r="4.2" fill="#2A9D8F" stroke="#FFF" stroke-width="1.5" />`;
+      }).join('');
+
+      return `
+        <svg class="chart-svg" viewBox="0 0 ${W} ${H}">
+          ${gridHtml}
+          ${barsHtml}
+          <polyline fill="none" stroke="#2D2D2D" stroke-width="2" stroke-dasharray="5,3" points="${ptsMeta.join(' ')}" />
+          <polyline fill="none" stroke="#2A9D8F" stroke-width="2.8" points="${ptsAlunos.join(' ')}" />
+          ${dotsAl}
+        </svg>
+      `;
+    }
+
+    /* ================= RENDER OPÇÃO 1 ================= */
+    function renderOption1(data) {
+      const clsMap = { geral: 'is-total', medicina: 'is-med', presencial: 'is-pres', ead: 'is-ead', semi: 'is-semi' };
+
+      const cardsHtml = data.allFive.map((c) => {
+        const pctTot = Math.min(100, c.atingMetaTotal * 100);
+        const pctMen = Math.min(100, c.atingMetaMensal * 100);
+        const colTot = getStatusColor(c.atingMetaTotal);
+        const colMen = getStatusColor(c.atingMetaMensal);
+        const arrow = c.yoy >= 0 ? '▲' : '▼';
+
+        return `
+          <div class="kpi-card-v1 ${clsMap[c.id]}">
+            <div class="card-head">
+              <div class="card-title">${c.name}</div>
+              <span class="badge-yoy ${getDeltaClass(c.yoy)}" title="Comparação vs ${data.compareLabel}">
+                ${arrow} ${fmtDelta(c.yoy)}
+              </span>
+            </div>
+
+            <div>
+              <div class="card-main-label">Valor Total Pago</div>
+              <div class="card-main-value">${fmtBRL(c.pago)}</div>
+            </div>
+
+            <div class="card-sub-grid">
+              <div class="sub-metric">
+                <span>Estimativa</span>
+                <strong>${fmtBRL(c.estimativa)}</strong>
+              </div>
+              <div class="sub-metric">
+                <span>Média Mensal</span>
+                <strong>${fmtBRL(c.mediaMensal)}</strong>
+              </div>
+            </div>
+
+            <div class="meta-row">
+              <div class="meta-row-top">
+                <span>Meta Total (${fmtBRL(c.metaTotal)})</span>
+                <strong style="color:${colTot}">${fmtPct(c.atingMetaTotal)}</strong>
+              </div>
+              <div class="progress-track">
+                <div class="progress-fill" style="width:${pctTot}%; background:${colTot};"></div>
+              </div>
+            </div>
+
+            <div class="meta-row">
+              <div class="meta-row-top">
+                <span>Meta Mensal (${fmtBRL(c.metaMensal)})</span>
+                <strong style="color:${colMen}">${fmtPct(c.atingMetaMensal)}</strong>
+              </div>
+              <div class="progress-track">
+                <div class="progress-fill" style="width:${pctMen}%; background:${colMen};"></div>
+              </div>
+            </div>
+
+            <div class="card-footer-students">
+              <span>Alunos Matriculados</span>
+              <strong>${fmtInt(c.alunos)}</strong>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      return `
+        ${renderHeader(false)}
+        <div class="dash-body">
+          <div class="opt1-grid">${cardsHtml}</div>
+
+          <div class="charts-row-2">
+            <div class="section-card">
+              <div class="section-header">
+                <div>
+                  <div class="section-title">Acompanhamento Mensal — Faturamento vs Meta</div>
+                  <div class="section-subtitle">Safra por mês de matrícula (DTMATRICULA) • Regular + Acordo + DP/ADAP</div>
+                </div>
+                <div class="legend-list">
+                  <span class="legend-item"><i class="legend-swatch" style="background:#EF8022"></i>Pago</span>
+                  <span class="legend-item"><i class="legend-swatch" style="background:#F6A667;opacity:.6"></i>Estimativa</span>
+                  <span class="legend-item"><i class="legend-line" style="background:#2D2D2D"></i>Meta</span>
+                </div>
+              </div>
+              <div class="chart-wrap">${renderRevenueChartSVG(data.monthly, false)}</div>
+            </div>
+
+            <div class="section-card">
+              <div class="section-header">
+                <div>
+                  <div class="section-title">Volumetria Mensal — Alunos vs Meta</div>
+                  <div class="section-subtitle">Verde indica mês com atingimento ≥ 100% da meta</div>
+                </div>
+                <div class="legend-list">
+                  <span class="legend-item"><i class="legend-swatch" style="background:#B0C4DE"></i>Alunos</span>
+                  <span class="legend-item"><i class="legend-swatch" style="background:#2A9D8F"></i>≥ Meta</span>
+                  <span class="legend-item"><i class="legend-line" style="background:#EF8022"></i>Meta Alunos</span>
+                </div>
+              </div>
+              <div class="chart-wrap">${renderVolumeChartSVG(data.monthly)}</div>
+            </div>
+          </div>
+        </div>
+        ${renderFooter()}
+      `;
+    }
+
+    /* ================= RENDER OPÇÃO 2 ================= */
+    function renderOption2(data) {
+      const t = data.total;
+      const arrowT = t.yoy >= 0 ? '▲' : '▼';
+
+      const subCardsHtml = data.segments.map((c) => {
+        const colTot = getStatusColor(c.atingMetaTotal);
+        const colMen = getStatusColor(c.atingMetaMensal);
+        const arrow = c.yoy >= 0 ? '▲' : '▼';
+
+        return `
+          <div class="kpi-card-v2" style="border-left-color:${c.color}">
+            <div class="kpi-card-v2-top">
+              <div class="card-title">${c.name}</div>
+              <span class="badge-yoy ${getDeltaClass(c.yoy)}">${arrow} ${fmtDelta(c.yoy)} vs ${data.compareLabel}</span>
+            </div>
+
+            <div class="kpi-card-v2-numbers">
+              <div>
+                <span class="lbl">Valor Pago</span>
+                <div class="big">${fmtBRL(c.pago)}</div>
+              </div>
+              <div>
+                <span class="lbl">Estimativa</span>
+                <div class="val">${fmtBRL(c.estimativa)}</div>
+              </div>
+              <div>
+                <span class="lbl">Média Mensal</span>
+                <div class="val">${fmtBRL(c.mediaMensal)}</div>
+              </div>
+              <div style="text-align:right">
+                <span class="lbl">Alunos</span>
+                <div class="val" style="color:#2D2D2D;font-weight:800">${fmtInt(c.alunos)}</div>
+              </div>
+            </div>
+
+            <div class="kpi-card-v2-metas">
+              <div class="meta-row">
+                <div class="meta-row-top">
+                  <span>Meta Total</span>
+                  <strong style="color:${colTot}">${fmtPct(c.atingMetaTotal)}</strong>
+                </div>
+                <div class="progress-track">
+                  <div class="progress-fill" style="width:${Math.min(100, c.atingMetaTotal * 100)}%; background:${colTot};"></div>
+                </div>
+              </div>
+              <div class="meta-row">
+                <div class="meta-row-top">
+                  <span>Meta Mensal</span>
+                  <strong style="color:${colMen}">${fmtPct(c.atingMetaMensal)}</strong>
+                </div>
+                <div class="progress-track">
+                  <div class="progress-fill" style="width:${Math.min(100, c.atingMetaMensal * 100)}%; background:${colMen};"></div>
+                </div>
+              </div>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      const activeSeries = state.granularity === 'semanal' ? data.weekly : data.monthly;
+      const chartTitle = state.granularity === 'semanal'
+        ? 'Evolução Semanal — Calendário de Captação & Rematrícula (S01–S12)'
+        : 'Evolução Mensal — Meta & Realizado';
+
+      let activeChartSvg = '';
+      let activeLegend = '';
+      if (state.opt2ChartMode === 'faturamento') {
+        activeChartSvg = renderRevenueChartSVG(activeSeries, false);
+        activeLegend = `
+          <span class="legend-item"><i class="legend-swatch" style="background:#EF8022"></i>Pago</span>
+          <span class="legend-item"><i class="legend-swatch" style="background:#F6A667;opacity:.6"></i>Estimativa</span>
+          <span class="legend-item"><i class="legend-line" style="background:#2D2D2D"></i>Meta</span>`;
+      } else if (state.opt2ChartMode === 'volumetria') {
+        activeChartSvg = renderVolumeChartSVG(activeSeries);
+        activeLegend = `
+          <span class="legend-item"><i class="legend-swatch" style="background:#B0C4DE"></i>Alunos</span>
+          <span class="legend-item"><i class="legend-swatch" style="background:#2A9D8F"></i>≥ Meta</span>
+          <span class="legend-item"><i class="legend-line" style="background:#EF8022"></i>Meta</span>`;
+      } else {
+        activeChartSvg = renderComboChartSVG(activeSeries);
+        activeLegend = `
+          <span class="legend-item"><i class="legend-swatch" style="background:#EF8022"></i>Pago (Esq.)</span>
+          <span class="legend-item"><i class="legend-swatch" style="background:#F6A667;opacity:.6"></i>Est. (Esq.)</span>
+          <span class="legend-item"><i class="legend-line" style="background:#2D2D2D"></i>Meta Fat.</span>
+          <span class="legend-item"><i class="legend-line" style="background:#2A9D8F"></i>Alunos (Dir.)</span>`;
+      }
+
+      const gapRows = [...data.segments, data.total].map((s) => {
+        const gapFat = s.estimativa - s.metaTotal;
+        const gapAl = s.alunos - s.metaAlunos;
+        const isTot = s.id === 'geral';
+        return `
+          <tr class="${isTot ? 'total-row' : ''}">
+            <td>${s.name}</td>
+            <td class="num" style="color:${gapFat >= 0 ? '#2A9D8F' : '#C0392B'}; font-weight:700">
+              ${gapFat >= 0 ? '+' : ''}${fmtBRL(gapFat)}
+            </td>
+            <td class="num" style="color:${gapAl >= 0 ? '#2A9D8F' : '#C0392B'}; font-weight:700">
+              ${gapAl >= 0 ? '+' : ''}${fmtInt(gapAl)}
+            </td>
+            <td class="num">${fmtPct(s.atingMetaTotal)}</td>
+          </tr>
+        `;
+      }).join('');
+
+      return `
+        ${renderHeader(false)}
+        <div class="dash-body">
+          <div class="opt2-top">
+            <!-- HERO CARD 1: GERAL (FUNDO CLARO) -->
+            <div class="hero-card">
+              <div class="hero-eyebrow">
+                <span>1. Faturamento Geral Consolidado</span>
+                <span class="badge-yoy ${getDeltaClass(t.yoy)}">
+                  ${arrowT} ${fmtDelta(t.yoy)} vs ${data.compareLabel}
+                </span>
+              </div>
+
+              <div>
+                <div class="hero-sublabel">Valor Total Pago (Regular + Acordos + DP/ADAP)</div>
+                <div class="hero-big-row">
+                  <div class="hero-value">${fmtBRL(t.pago)}</div>
+                  <div style="text-align:right">
+                    <div class="hero-sublabel">Alunos Matriculados</div>
+                    <div style="font-size:20px;font-weight:800;color:#2D2D2D">${fmtInt(t.alunos)}</div>
+                  </div>
+                </div>
+              </div>
+
+              <div class="hero-metrics-strip">
+                <div>
+                  <span>Estimativa Total</span>
+                  <strong>${fmtBRL(t.estimativa)}</strong>
+                </div>
+                <div>
+                  <span>Média Mensal</span>
+                  <strong>${fmtBRL(t.mediaMensal)}</strong>
+                </div>
+                <div>
+                  <span>Semestre ${data.compareLabel}</span>
+                  <strong>${fmtBRL(t.pagoAnterior)}</strong>
+                </div>
+              </div>
+
+              <div class="hero-metas">
+                <div class="meta-row">
+                  <div class="meta-row-top">
+                    <span>Meta Total (${fmtBRL(t.metaTotal)})</span>
+                    <strong style="color:${getStatusColor(t.atingMetaTotal)}">${fmtPct(t.atingMetaTotal)}</strong>
+                  </div>
+                  <div class="progress-track">
+                    <div class="progress-fill" style="width:${Math.min(100, t.atingMetaTotal * 100)}%; background:${getStatusColor(t.atingMetaTotal)};"></div>
+                  </div>
+                </div>
+                <div class="meta-row">
+                  <div class="meta-row-top">
+                    <span>Meta Mensal (${fmtBRL(t.metaMensal)})</span>
+                    <strong style="color:${getStatusColor(t.atingMetaMensal)}">${fmtPct(t.atingMetaMensal)}</strong>
+                  </div>
+                  <div class="progress-track">
+                    <div class="progress-fill" style="width:${Math.min(100, t.atingMetaMensal * 100)}%; background:${getStatusColor(t.atingMetaMensal)};"></div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- 4 CARDS DE SEGMENTO (2x2) -->
+            <div class="opt2-subgrid">${subCardsHtml}</div>
+          </div>
+
+          <div class="opt2-bottom">
+            <div class="section-card">
+              <div class="section-header">
+                <div>
+                  <div class="section-title">${chartTitle}</div>
+                  <div class="legend-list" style="margin-top:4px">${activeLegend}</div>
+                </div>
+                <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
+                  <div class="chart-switcher" title="Alternar visão Mensal vs Semanal de Captação/Rematrícula">
+                    <button data-granularity="mensal" class="${state.granularity === 'mensal' ? 'active' : ''}">Mensal</button>
+                    <button data-granularity="semanal" class="${state.granularity === 'semanal' ? 'active' : ''}">Semanal</button>
+                  </div>
+                  <div class="chart-switcher">
+                    <button data-chartmode="faturamento" class="${state.opt2ChartMode === 'faturamento' ? 'active' : ''}">Faturamento</button>
+                    <button data-chartmode="volumetria" class="${state.opt2ChartMode === 'volumetria' ? 'active' : ''}">Volumetria</button>
+                    <button data-chartmode="combo" class="${state.opt2ChartMode === 'combo' ? 'active' : ''}">Combinado</button>
+                  </div>
+                </div>
+              </div>
+              <div class="chart-wrap">${activeChartSvg}</div>
+            </div>
+
+            <div class="section-card">
+              <div class="section-header">
+                <div>
+                  <div class="section-title">Resumo de Desvio vs Meta (Gap)</div>
+                  <div class="section-subtitle">Estimativa vs Meta Total • Alunos vs Meta</div>
+                </div>
+              </div>
+              <table class="gap-table">
+                <thead>
+                  <tr>
+                    <th>Segmento</th>
+                    <th class="num">Gap R$</th>
+                    <th class="num">Gap Alunos</th>
+                    <th class="num">% Meta</th>
+                  </tr>
+                </thead>
+                <tbody>${gapRows}</tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+        ${renderFooter()}
+      `;
+    }
+
+    /* ================= RENDER OPÇÃO 3 ================= */
+    function renderOption3(data) {
+      const rowsHtml = data.allFive.map((c) => {
+        const colTot = getStatusColor(c.atingMetaTotal);
+        const colMen = getStatusColor(c.atingMetaMensal);
+        const arrow = c.yoy >= 0 ? '▲' : '▼';
+
+        return `
+          <div class="score-row ${c.id === 'geral' ? 'is-total' : ''}" style="border-left-color:${c.color}">
+            <div class="score-seg">
+              <span class="status-dot" style="background:${colTot}" title="Farol Meta Total"></span>
+              <span>${c.name}</span>
+            </div>
+            <div class="score-val-main">${fmtBRL(c.pago)}</div>
+            <div class="score-val">${fmtBRL(c.estimativa)}</div>
+            <div class="score-val">${fmtBRL(c.mediaMensal)}</div>
+            <div>
+              <span class="badge-yoy ${getDeltaClass(c.yoy)}">${arrow} ${fmtDelta(c.yoy)}</span>
+            </div>
+            <div class="meta-row">
+              <div class="meta-row-top">
+                <span>${fmtBRL(c.metaTotal)}</span>
+                <strong style="color:${colTot}">${fmtPct(c.atingMetaTotal)}</strong>
+              </div>
+              <div class="progress-track">
+                <div class="progress-fill" style="width:${Math.min(100, c.atingMetaTotal * 100)}%; background:${colTot};"></div>
+              </div>
+            </div>
+            <div class="meta-row">
+              <div class="meta-row-top">
+                <span>${fmtBRL(c.metaMensal)}</span>
+                <strong style="color:${colMen}">${fmtPct(c.atingMetaMensal)}</strong>
+              </div>
+              <div class="progress-track">
+                <div class="progress-fill" style="width:${Math.min(100, c.atingMetaMensal * 100)}%; background:${colMen};"></div>
+              </div>
+            </div>
+            <div class="score-students">${fmtInt(c.alunos)}</div>
+          </div>
+        `;
+      }).join('');
+
+      return `
+        ${renderHeader(false)}
+        <div class="dash-body">
+          <div class="opt3-scorecards">
+            <div class="score-header-row">
+              <div>Segmento (5 Cards)</div>
+              <div>Valor Pago</div>
+              <div>Estimativa</div>
+              <div>Média Mensal</div>
+              <div>vs ${data.compareLabel}</div>
+              <div>Meta Total (% Ating.)</div>
+              <div>Meta Mensal (% Ating.)</div>
+              <div style="text-align:right">Alunos</div>
+            </div>
+            ${rowsHtml}
+          </div>
+
+          <div class="charts-row-2">
+            <div class="section-card">
+              <div class="section-header">
+                <div>
+                  <div class="section-title">Faturamento Mensal — ${state.periodo} vs ${data.compareLabel} & Meta</div>
+                  <div class="section-subtitle">Comparação direta mês a mês com semestre par anterior</div>
+                </div>
+                <div class="legend-list">
+                  <span class="legend-item"><i class="legend-swatch" style="background:#B0C4DE"></i>${data.compareLabel}</span>
+                  <span class="legend-item"><i class="legend-swatch" style="background:#EF8022"></i>Pago ${state.periodo}</span>
+                  <span class="legend-item"><i class="legend-swatch" style="background:#F6A667;opacity:.6"></i>Est.</span>
+                  <span class="legend-item"><i class="legend-line" style="background:#2D2D2D"></i>Meta</span>
+                </div>
+              </div>
+              <div class="chart-wrap">${renderRevenueChartSVG(data.monthly, true)}</div>
+            </div>
+
+            <div class="section-card">
+              <div class="section-header">
+                <div>
+                  <div class="section-title">Volumetria Mensal — Alunos Matriculados vs Meta</div>
+                  <div class="section-subtitle">Acompanhamento de captação/rematrícula por mês</div>
+                </div>
+                <div class="legend-list">
+                  <span class="legend-item"><i class="legend-swatch" style="background:#B0C4DE"></i>Alunos</span>
+                  <span class="legend-item"><i class="legend-swatch" style="background:#2A9D8F"></i>≥ Meta</span>
+                  <span class="legend-item"><i class="legend-line" style="background:#EF8022"></i>Meta</span>
+                </div>
+              </div>
+              <div class="chart-wrap">${renderVolumeChartSVG(data.monthly)}</div>
+            </div>
+          </div>
+        </div>
+        ${renderFooter()}
+      `;
+    }
+
+    function renderFooter() {
+      return `
+        <footer class="dash-footer">
+          <div>Fonte: <strong>C0210 - Faturamento Geral - v3.sql</strong> • Dimensões: dCalendario, dMeta, dPeriodoLetivo, dSegmento</div>
+          <div class="palette-chips">
+            <span>Paleta FAM:</span>
+            <span class="chip" style="background:#EF8022" title="#EF8022"></span>
+            <span class="chip" style="background:#F6A667" title="#F6A667"></span>
+            <span class="chip" style="background:#B0C4DE" title="#B0C4DE"></span>
+            <span class="chip" style="background:#2D2D2D" title="#2D2D2D"></span>
+            <span class="chip" style="background:#2A9D8F" title="#2A9D8F"></span>
+            <span class="chip" style="background:#C0392B" title="#C0392B"></span>
+          </div>
+        </footer>
+      `;
+    }
+
+    /* ================= RENDER PRINCIPAL + EVENTOS ================= */
+    function render() {
+      const data = getFilteredData();
+      const canvas = document.getElementById('pbiCanvas');
+      document.getElementById('optionBanner').innerHTML = OPTION_DESCRIPTIONS[state.option];
+
+      if (state.option === 1) canvas.innerHTML = renderOption1(data);
+      else if (state.option === 2) canvas.innerHTML = renderOption2(data);
+      else canvas.innerHTML = renderOption3(data);
+
+      // Bind filtros
+      canvas.querySelectorAll('select[data-filter]').forEach((sel) => {
+        sel.addEventListener('change', (e) => {
+          state[e.target.dataset.filter] = e.target.value;
+          render();
+        });
+      });
+
+      // Bind switcher de gráfico da Opção 2
+      canvas.querySelectorAll('button[data-chartmode]').forEach((btn) => {
+        btn.addEventListener('click', (e) => {
+          state.opt2ChartMode = e.target.dataset.chartmode;
+          render();
+        });
+      });
+
+      // Bind switcher Mensal / Semanal
+      canvas.querySelectorAll('button[data-granularity]').forEach((btn) => {
+        btn.addEventListener('click', (e) => {
+          state.granularity = e.target.dataset.granularity;
+          render();
+        });
+      });
+
+      // Bind tooltips SVG
+      const tooltip = document.getElementById('svgTooltip');
+      canvas.querySelectorAll('[data-tip]').forEach((el) => {
+        el.addEventListener('mousemove', (e) => {
+          tooltip.innerHTML = el.getAttribute('data-tip');
+          tooltip.style.opacity = '1';
+          tooltip.style.left = (e.clientX + 14) + 'px';
+          tooltip.style.top = (e.clientY - 12) + 'px';
+        });
+        el.addEventListener('mouseleave', () => {
+          tooltip.style.opacity = '0';
+        });
+      });
+    }
+
+    // Tabs de opção
+    document.querySelectorAll('.option-tab').forEach((tab) => {
+      tab.addEventListener('click', () => {
+        document.querySelectorAll('.option-tab').forEach((t) => t.classList.remove('active'));
+        tab.classList.add('active');
+        state.option = Number(tab.dataset.opt);
+        render();
+      });
+    });
+
+    // Toggle de fonte (Segoe UI vs Times New Roman)
+    const btnFont = document.getElementById('btnFontToggle');
+    btnFont.addEventListener('click', () => {
+      document.body.classList.toggle('font-serif');
+      const isSerif = document.body.classList.contains('font-serif');
+      btnFont.textContent = isSerif ? 'Fonte: Times New Roman (JSON)' : 'Fonte: Segoe UI (BI)';
+      btnFont.classList.toggle('active', isSerif);
+    });
+
+    render();
+  </script>
+</body>
+</html>
