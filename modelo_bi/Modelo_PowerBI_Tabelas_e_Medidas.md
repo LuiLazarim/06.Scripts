@@ -34,7 +34,7 @@ erDiagram
 4. `dCurso[CODCURSO]` → `fFaturamento[CODCURSO]` e `fMeta[CODCURSO]`
 5. `dTipoAluno[TIPO_ALUNO]` → `fFaturamento[TIPO_ALUNO]` e `fMeta[TIPO_ALUNO]`
 
-> **Dica:** Os 5 cards da diretoria filtram diretamente por `dCurso[SEGMENTO_DIRETORIA]` (`Medicina`, `Presencial (s/ Med)`, `EaD + Semi-Digital`, `Semi-Presencial`), sem precisar criar tabela separada para segmento ou modalidade.
+> **Dica:** Os 5 cards da diretoria filtram diretamente por `dCurso[SEGMENTO_DIRETORIA]` (`Medicina`, `Presencial`, `EaD + Semi-Digital`, `Semi-Presencial`), sem precisar criar tabela separada para segmento ou modalidade.
 
 ---
 
@@ -75,7 +75,7 @@ Se você já usar o SQL adaptado ([C0210_fFaturamento_e_Curva.sql](file:///c:/Us
     // 5. SEGMENTO_DIRETORIA (5 Cards)
     ComSegmento = Table.AddColumn(ComTipoAluno, "SEGMENTO_DIRETORIA", each
         if [CODCURSO] = "018" then "Medicina"
-        else if [MODALIDADE] = "Presencial" then "Presencial (s/ Med)"
+        else if [MODALIDADE] = "Presencial" then "Presencial"
         else if [MODALIDADE] = "EaD" or [MODALIDADE] = "Semidigital" then "EaD + Semi-Digital"
         else if [MODALIDADE] = "Semipresencial" then "Semi-Presencial"
         else "Outros",
@@ -303,6 +303,6 @@ CALCULATE (
 > Você pode usar as **mesmas medidas acima** nos 5 cards, aplicando apenas o filtro visual de `dCurso[SEGMENTO_DIRETORIA]` em cada card:
 > - **Card 1 (Geral):** sem filtro de segmento
 > - **Card 2 (Medicina):** `SEGMENTO_DIRETORIA = "Medicina"`
-> - **Card 3 (Presencial s/ Med):** `SEGMENTO_DIRETORIA = "Presencial (s/ Med)"`
+> - **Card 3 (Presencial s/ Med):** `SEGMENTO_DIRETORIA = "Presencial"`
 > - **Card 4 (EaD + Semi-Digital):** `SEGMENTO_DIRETORIA = "EaD + Semi-Digital"`
 > - **Card 5 (Semi-Presencial):** `SEGMENTO_DIRETORIA = "Semi-Presencial"`
