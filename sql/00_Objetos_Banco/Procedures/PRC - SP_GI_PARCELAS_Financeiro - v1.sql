@@ -157,7 +157,8 @@ IDHABILITACAOFILIAL
            OR SPLETIVO.CODPERLET like '%2023%'              
      OR SPLETIVO.CODPERLET like '%2025%'         
      OR SPLETIVO.CODPERLET like '%2022%'     
-       OR SPLETIVO.CODPERLET like '%2026%'          
+       OR SPLETIVO.CODPERLET like '%2026%'
+       OR SPLETIVO.CODPERLET like '%2027%'          
            AND FLAN.CODCFO NOT IN ( 'F00002', 'A39283' )                              
            AND FLAN.STATUSLAN not in('2')                              
            AND FLANBAIXA.DATACANCELBAIXA IS NULL                    
