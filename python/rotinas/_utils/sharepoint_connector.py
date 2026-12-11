@@ -1,15 +1,23 @@
-try:
-    import truststore
-    truststore.inject_into_ssl()
-except ImportError:
-    pass
-
+import ssl
 import msal
 import requests
+from requests.adapters import HTTPAdapter
 import io
 import pandas as pd
 from dotenv import load_dotenv
 load_dotenv()
+
+try:
+    import truststore
+except ImportError:
+    truststore = None
+
+
+class _TruststoreAdapter(HTTPAdapter):
+    def init_poolmanager(self, *args, **kwargs):
+        if truststore is not None:
+            kwargs['ssl_context'] = truststore.SSLContext(ssl.PROTOCOL_TLS_CLIENT)
+        return super().init_poolmanager(*args, **kwargs)
 
 class ConectorSharePoint:
     """
@@ -30,6 +38,10 @@ class ConectorSharePoint:
         self.SITE_PATH = site_path
         
         # --- INICIALIZAÇÃO DE CONEXÃO ---
+        # Sessão HTTP usando os certificados nativos do Windows (via truststore)
+        self.session = requests.Session()
+        self.session.mount('https://', _TruststoreAdapter())
+
         # URL base da Microsoft Graph API v1.0
         self.base_url = 'https://graph.microsoft.com/v1.0'
         
@@ -57,7 +69,10 @@ class ConectorSharePoint:
         
         # Instancia a aplicação cliente confidencial do MSAL
         app = msal.ConfidentialClientApplication(
-            self.CLIENT_ID, authority=authority, client_credential=self.CLIENT_SECRET
+            self.CLIENT_ID,
+            authority=authority,
+            client_credential=self.CLIENT_SECRET,
+            http_client=self.session,
         )
         
         # Solicita o token para o escopo padrão do Microsoft Graph
@@ -86,7 +101,7 @@ class ConectorSharePoint:
         site_url = f'{self.base_url}/sites/{self.SHAREPOINT_HOST}:{self.SITE_PATH}'
         
         # Realiza a requisição GET para a Graph API
-        site_resp = requests.get(site_url, headers=self.headers).json()
+        site_resp = self.session.get(site_url, headers=self.headers).json()
         
         # Valida se o site foi encontrado
         if 'id' not in site_resp:
@@ -97,7 +112,7 @@ class ConectorSharePoint:
         # --- ETAPA 2: Obter ID da Biblioteca (Drive) ---
         # Busca diretamente a biblioteca de documentos padrão associada ao Site ID
         # O endpoint /drive (no singular) sempre aponta para o que o usuário vê no navegador.
-        drive_resp = requests.get(f'{self.base_url}/sites/{self.site_id}/drive', headers=self.headers).json()
+        drive_resp = self.session.get(f'{self.base_url}/sites/{self.site_id}/drive', headers=self.headers).json()
         
         # Verifica se o drive foi retornado com sucesso
         if 'id' in drive_resp:
@@ -118,7 +133,7 @@ class ConectorSharePoint:
         if pasta_sharepoint and pasta_sharepoint.strip() not in ['', '/']:
             # Endpoint para checar apenas metadados da pasta (sem /content)
             check_url = f'{self.base_url}/drives/{self.drive_id}/root:/{pasta_sharepoint}'
-            resp_check = requests.get(check_url, headers=self.headers)
+            resp_check = self.session.get(check_url, headers=self.headers)
             
             if resp_check.status_code == 404:
                 print(f"❌ Erro: A pasta '{pasta_sharepoint}' não existe. O upload foi abortado para evitar criação de diretórios.")
@@ -157,7 +172,7 @@ class ConectorSharePoint:
         headers_up = self.headers.copy()
         headers_up['Content-Type'] = content_type
         
-        resp = requests.put(upload_url, headers=headers_up, data=file_content)
+        resp = self.session.put(upload_url, headers=headers_up, data=file_content)
         
         # Só printa se der erro
         if resp.status_code not in [200, 201]:
@@ -168,7 +183,7 @@ class ConectorSharePoint:
         caminho_limpo = f"{pasta_sharepoint}/{nome_arquivo}".replace('//', '/').lstrip('/')
         url = f'{self.base_url}/drives/{self.drive_id}/root:/{caminho_limpo}:/content'
         
-        resp = requests.get(url, headers=self.headers)
+        resp = self.session.get(url, headers=self.headers)
         if resp.status_code == 200:
             content = io.BytesIO(resp.content)
             if nome_arquivo.endswith('.xlsx'):
@@ -185,7 +200,7 @@ class ConectorSharePoint:
         # Validação de pasta (reutilizando sua lógica)
         if pasta_sharepoint and pasta_sharepoint.strip() not in ['', '/']:
             check_url = f'{self.base_url}/drives/{self.drive_id}/root:/{pasta_sharepoint}'
-            resp_check = requests.get(check_url, headers=self.headers)
+            resp_check = self.session.get(check_url, headers=self.headers)
             if resp_check.status_code != 200:
                 print(f"❌ Erro: Pasta '{pasta_sharepoint}' não encontrada.")
                 return False
@@ -199,7 +214,7 @@ class ConectorSharePoint:
         headers_up = self.headers.copy()
         headers_up['Content-Type'] = 'text/html' # Define como HTML
         
-        resp = requests.put(upload_url, headers=headers_up, data=file_content)
+        resp = self.session.put(upload_url, headers=headers_up, data=file_content)
         
         if resp.status_code in [200, 201]:
             print(f"✅ Arquivo {nome_arquivo} salvo com sucesso.")
@@ -213,7 +228,7 @@ class ConectorSharePoint:
         # Validação de pasta (reutilizando sua lógica)
         if pasta_sharepoint and pasta_sharepoint.strip() not in ['', '/']:
             check_url = f'{self.base_url}/drives/{self.drive_id}/root:/{pasta_sharepoint}'
-            resp_check = requests.get(check_url, headers=self.headers)
+            resp_check = self.session.get(check_url, headers=self.headers)
             if resp_check.status_code != 200:
                 print(f"❌ Erro: Pasta '{pasta_sharepoint}' não encontrada.")
                 return False
@@ -230,7 +245,7 @@ class ConectorSharePoint:
         headers_up = self.headers.copy()
         headers_up['Content-Type'] = content_type
         
-        resp = requests.put(upload_url, headers=headers_up, data=file_content)
+        resp = self.session.put(upload_url, headers=headers_up, data=file_content)
         
         if resp.status_code in [200, 201]:
             print(f"✅ Arquivo {nome_arquivo} enviado com sucesso via buffer.")
@@ -244,7 +259,7 @@ class ConectorSharePoint:
         caminho_limpo = f"{pasta_sharepoint}/{nome_arquivo}".replace('//', '/').lstrip('/')
         url = f'{self.base_url}/drives/{self.drive_id}/root:/{caminho_limpo}:/content'
         
-        resp = requests.get(url, headers=self.headers)
+        resp = self.session.get(url, headers=self.headers)
         
         if resp.status_code == 200:
             with open(caminho_local, 'wb') as f:
