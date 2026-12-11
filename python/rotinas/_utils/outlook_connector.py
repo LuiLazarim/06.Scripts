@@ -1,7 +1,21 @@
+import ssl
 import msal
 import requests
+from requests.adapters import HTTPAdapter
 import base64
 import os
+
+try:
+    import truststore
+except ImportError:
+    truststore = None
+
+
+class _TruststoreAdapter(HTTPAdapter):
+    def init_poolmanager(self, *args, **kwargs):
+        if truststore is not None:
+            kwargs['ssl_context'] = truststore.SSLContext(ssl.PROTOCOL_TLS_CLIENT)
+        return super().init_poolmanager(*args, **kwargs)
 
 class ConectorOutlook:
     """
@@ -16,6 +30,9 @@ class ConectorOutlook:
         self.CLIENT_SECRET = client_secret
         self.TENANT_ID = tenant_id
         
+        self.session = requests.Session()
+        self.session.mount('https://', _TruststoreAdapter())
+
         self.base_url = 'https://graph.microsoft.com/v1.0'
         self.token = self._get_auth_token()
         self.headers = {
@@ -26,7 +43,10 @@ class ConectorOutlook:
     def _get_auth_token(self):
         authority = f'https://login.microsoftonline.com/{self.TENANT_ID}'
         app = msal.ConfidentialClientApplication(
-            self.CLIENT_ID, authority=authority, client_credential=self.CLIENT_SECRET
+            self.CLIENT_ID,
+            authority=authority,
+            client_credential=self.CLIENT_SECRET,
+            http_client=self.session,
         )
         result = app.acquire_token_for_client(scopes=['https://graph.microsoft.com/.default'])
         
@@ -109,7 +129,7 @@ class ConectorOutlook:
 
         # 4. Envio
         url = f'{self.base_url}/users/{remetente}/sendMail'
-        resp = requests.post(url, headers=self.headers, json=email_msg)
+        resp = self.session.post(url, headers=self.headers, json=email_msg)
 
         if resp.status_code == 202:
             print(f"✅ E-mail enviado com sucesso (Com {len(anexos) if anexos else 0} anexos).")
