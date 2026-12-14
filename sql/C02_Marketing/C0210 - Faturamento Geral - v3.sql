@@ -1,16 +1,13 @@
 /* ============================================================================
    C0210 - FATURAMENTO GERAL CONSOLIDADO (v3 - 100% RM DIRETO + DP/ADAP)
+   Adaptado para o Dashboard Financeiro Diretoria (fFaturamento)
    - Fonte direta: DTOTVS02 (sem EXEC SP_GI_ATUALIZA_INPORT_TV / TB_BI_MATRICULAS)
    - Grão único garantido: RA, CODCURSO, IDPERLET (PERIODO_LETIVO)
-   - Nomenclatura padronizada em UPPER_SNAKE_CASE (sem acentos/espaços) para Python/BI
-   - Cobertura:
-       * Regulares: Matrícula, Rematrícula, Retomada de Vínculo (todos status ativos/hist.)
-       * DP / DP/ADAP: apenas STATUS = Matriculado (93,3% do caixa, -63,8% ruído)
-   - Separação financeira em 3 blocos mutuamente exclusivos:
-       * Regular (Mensalidades)
-       * Acordos Financeiros (sem contaminação de TIPOPARCELA = 'E')
-       * DP/ADAP (colunas isoladas)
-   - Transferências de saída (Opção A): sem estimativa fantasma e sem linhas zeradas
+   - Colunas derivadas adicionadas na saída final:
+       * SEGMENTO_DIRETORIA (Medicina | Presencial | EaD + Semi-Digital | Semi-Presencial | Outros)
+       * TIPO_ALUNO         (Ingressos | Veteranos | DP/ADAP | Outros)
+       * DT_INICIO_CAMPANHA (menor DTMATRICULA do PERIODO_LETIVO)
+       * SEMANA_CAMPANHA    (Semana 1 = DT_INICIO_CAMPANHA até o máximo)
    ============================================================================ */
 
 ;WITH
@@ -435,9 +432,6 @@ cte_consolidado AS (
 
 /* ----------------------------------------------------------------------------
    6. CÁLCULO DA ESTIMATIVA BASE
-      - DP/ADAP: baseado nos títulos reais de DP/ADAP (sem balcão cheio x plano)
-      - Transf. de saída: apenas valor baixado regular (Opção A)
-      - Regulares: método fiel à v1/v2 com precisão DECIMAL(18,2)
    ---------------------------------------------------------------------------- */
 cte_estimativa_base AS (
     SELECT
@@ -510,115 +504,125 @@ cte_estimativa_base AS (
             CAST((C.VALOR_BALCAO * (1.0 - (C.PCT_OUTRAS_BOLSAS / 100.0))) * (1.0 - (C.PCT_DISPENSA_DISCIPLINA / 100.0)) AS DECIMAL(18,4)) AS V_LIQ,
             CAST(C.VALOR_BALCAO * (1.0 - (C.PCT_MENSALIDADE_99 / 100.0)) AS DECIMAL(18,4)) AS V_M99
     ) CALC
+),
+
+/* ----------------------------------------------------------------------------
+   7. BASE C0210 CONSOLIDADA (COLUNAS DO MODELO BI)
+   ---------------------------------------------------------------------------- */
+cte_base_c0210 AS (
+    SELECT
+        RA,
+        CAST(DTMATRICULA AS DATE) AS DTMATRICULA,
+        UNIDADE,
+        STATUS_BOLSA,
+        TIPO_MATRICULA,
+        GRUPO_MATRICULA,
+        PERIODO_LETIVO,
+        IDPERLET,
+        MODALIDADE,
+        CODCURSO,
+        CURSO,
+        TURNO,
+        STATUS,
+        TIPO_CURSO,
+        CAST(
+            CASE
+                WHEN ORIGEM_PARCEIRO = 'Parceiro' AND TIPO_CURSO = 'Ensino Superior'      THEN VALOR_BAIXADO_REGULAR_BRUTO * 0.75
+                WHEN ORIGEM_PARCEIRO = 'Parceiro' AND TIPO_CURSO = 'Educação a Distância' THEN VALOR_BAIXADO_REGULAR_BRUTO * 0.60
+                ELSE VALOR_BAIXADO_REGULAR_BRUTO
+            END
+        AS DECIMAL(18,2)) AS VALOR_BAIXADO_REGULAR,
+        CAST(
+            CASE
+                WHEN ORIGEM_PARCEIRO = 'Parceiro' AND TIPO_CURSO = 'Ensino Superior'      THEN VALOR_BAIXADO_ACORDO_BRUTO * 0.75
+                WHEN ORIGEM_PARCEIRO = 'Parceiro' AND TIPO_CURSO = 'Educação a Distância' THEN VALOR_BAIXADO_ACORDO_BRUTO * 0.60
+                ELSE VALOR_BAIXADO_ACORDO_BRUTO
+            END
+        AS DECIMAL(18,2)) AS VALOR_BAIXADO_ACORDO,
+        CAST(
+            CASE
+                WHEN ORIGEM_PARCEIRO = 'Parceiro' AND TIPO_CURSO = 'Ensino Superior'      THEN VALOR_BAIXADO_DPADAP_BRUTO * 0.75
+                WHEN ORIGEM_PARCEIRO = 'Parceiro' AND TIPO_CURSO = 'Educação a Distância' THEN VALOR_BAIXADO_DPADAP_BRUTO * 0.60
+                ELSE VALOR_BAIXADO_DPADAP_BRUTO
+            END
+        AS DECIMAL(18,2)) AS VALOR_BAIXADO_DPADAP,
+        CAST(
+            CASE
+                WHEN ORIGEM_PARCEIRO = 'Parceiro' AND TIPO_CURSO = 'Ensino Superior'      THEN (VALOR_BAIXADO_REGULAR_BRUTO + VALOR_BAIXADO_ACORDO_BRUTO + VALOR_BAIXADO_DPADAP_BRUTO) * 0.75
+                WHEN ORIGEM_PARCEIRO = 'Parceiro' AND TIPO_CURSO = 'Educação a Distância' THEN (VALOR_BAIXADO_REGULAR_BRUTO + VALOR_BAIXADO_ACORDO_BRUTO + VALOR_BAIXADO_DPADAP_BRUTO) * 0.60
+                ELSE (VALOR_BAIXADO_REGULAR_BRUTO + VALOR_BAIXADO_ACORDO_BRUTO + VALOR_BAIXADO_DPADAP_BRUTO)
+            END
+        AS DECIMAL(18,2)) AS VALOR_BAIXADO_TOTAL,
+        CAST(
+            CASE
+                WHEN GRUPO_MATRICULA = 'DP/ADAP' THEN
+                    CASE
+                        WHEN ORIGEM_PARCEIRO = 'Parceiro' AND TIPO_CURSO = 'Ensino Superior'      THEN ESTIMATIVA_BASE * 0.75
+                        WHEN ORIGEM_PARCEIRO = 'Parceiro' AND TIPO_CURSO = 'Educação a Distância' THEN ESTIMATIVA_BASE * 0.60
+                        ELSE ESTIMATIVA_BASE
+                    END
+                WHEN STATUS IN ('Transf. de Campus/Unidade', 'Transf. de Turno', 'Transf. de Matriz', 'Transf. Interna') THEN
+                    CASE
+                        WHEN ORIGEM_PARCEIRO = 'Parceiro' AND TIPO_CURSO = 'Ensino Superior'      THEN VALOR_BAIXADO_REGULAR_BRUTO * 0.75
+                        WHEN ORIGEM_PARCEIRO = 'Parceiro' AND TIPO_CURSO = 'Educação a Distância' THEN VALOR_BAIXADO_REGULAR_BRUTO * 0.60
+                        ELSE VALOR_BAIXADO_REGULAR_BRUTO
+                    END
+                WHEN ORIGEM_PARCEIRO = 'Parceiro' AND TIPO_CURSO = 'Ensino Superior' THEN
+                    (V_M99 * 0.04) + (CAST(V_OUT * 0.75 AS DECIMAL(12,2)) * QTD_PARCELAS_PLANO)
+                WHEN ORIGEM_PARCEIRO = 'Parceiro' AND TIPO_CURSO = 'Educação a Distância' THEN
+                    (V_M99 * 0.00) + (CAST(V_OUT * 0.60 AS DECIMAL(12,2)) * QTD_PARCELAS_PLANO)
+                WHEN ORIGEM_PARCEIRO = 'Parceiro' AND TIPO_CURSO = 'Semipresencial' THEN
+                    (V_M99 * 0.15) + (CAST(V_OUT * 0.85 AS DECIMAL(12,2)) * QTD_PARCELAS_PLANO)
+                ELSE COALESCE(ESTIMATIVA_BASE, VALOR_BAIXADO_REGULAR_BRUTO)
+            END
+        AS DECIMAL(18,2)) AS VALOR_ESTIMATIVA
+    FROM cte_estimativa_base
+    WHERE NOT (
+        STATUS IN ('Transf. de Campus/Unidade', 'Transf. de Turno', 'Transf. de Matriz', 'Transf. Interna')
+        AND VALOR_BAIXADO_REGULAR_BRUTO = 0
+        AND VALOR_BAIXADO_ACORDO_BRUTO = 0
+        AND VALOR_BAIXADO_DPADAP_BRUTO = 0
+        AND QTD_PARCELAS_REGULAR = 0
+        AND QTD_PARCELAS_ACORDO = 0
+        AND QTD_PARCELAS_DPADAP = 0
+    )
+),
+
+/* ----------------------------------------------------------------------------
+   8. MENOR DATA DE MATRÍCULA POR PERÍODO LETIVO (ÂNCORA DA SEMANA 1)
+   ---------------------------------------------------------------------------- */
+cte_min_data_pl AS (
+    SELECT
+        PERIODO_LETIVO,
+        MIN(DTMATRICULA) AS DT_INICIO_CAMPANHA
+    FROM cte_base_c0210
+    WHERE DTMATRICULA IS NOT NULL
+    GROUP BY PERIODO_LETIVO
 )
 
 /* ----------------------------------------------------------------------------
-   7. SELECT FINAL - GRÃO ÚNICO (RA, CODCURSO, IDPERLET)
+   9. SELECT FINAL - PRONTO PARA fFaturamento (POWER BI)
    ---------------------------------------------------------------------------- */
 SELECT
-    RA,
-    DTMATRICULA,
-    UNIDADE,
-    STATUS_BOLSA,
-    TIPO_MATRICULA,
-    GRUPO_MATRICULA,
-    PERIODO_LETIVO,
-    IDPERLET,
-    MODALIDADE,
-    HABILITACAO,
-    CODCURSO,
-    CURSO,
-    TURNO,
-    IDHABILITACAOFILIAL,
-    STATUS,
-    TIPO_CURSO,
-    ORIGEM_PARCEIRO,
-    VALOR_BALCAO,
-    PCT_BOLSA_100,
-    PCT_DISPENSA_DISCIPLINA,
-    PCT_MENSALIDADE_99,
-    PCT_OUTRAS_BOLSAS,
-    PCT_ISENTO_MATRICULA,
-    PCT_ISENTO_MENSALIDADE,
-
-    /* ---- BLOCO REGULAR (MENSALIDADES / MATRÍCULAS) ---- */
-    QTD_PARCELAS_REGULAR,
-    QTD_PARCELAS_PAGAS_REGULAR,
-    QTD_PARCELAS_PLANO,
-    CAST(
-        CASE
-            WHEN ORIGEM_PARCEIRO = 'Parceiro' AND TIPO_CURSO = 'Ensino Superior'      THEN VALOR_BAIXADO_REGULAR_BRUTO * 0.75
-            WHEN ORIGEM_PARCEIRO = 'Parceiro' AND TIPO_CURSO = 'Educação a Distância' THEN VALOR_BAIXADO_REGULAR_BRUTO * 0.60
-            ELSE VALOR_BAIXADO_REGULAR_BRUTO
-        END
-    AS DECIMAL(18,2)) AS VALOR_BAIXADO_REGULAR,
-
-    /* ---- BLOCO ACORDOS FINANCEIROS ---- */
-    QTD_PARCELAS_RENEGOCIADAS,
-    QTD_PARCELAS_ACORDO,
-    QTD_PARCELAS_PAGAS_ACORDO,
-    VALOR_ORIGINAL_ACORDO,
-    CAST(
-        CASE
-            WHEN ORIGEM_PARCEIRO = 'Parceiro' AND TIPO_CURSO = 'Ensino Superior'      THEN VALOR_BAIXADO_ACORDO_BRUTO * 0.75
-            WHEN ORIGEM_PARCEIRO = 'Parceiro' AND TIPO_CURSO = 'Educação a Distância' THEN VALOR_BAIXADO_ACORDO_BRUTO * 0.60
-            ELSE VALOR_BAIXADO_ACORDO_BRUTO
-        END
-    AS DECIMAL(18,2)) AS VALOR_BAIXADO_ACORDO,
-
-    /* ---- BLOCO DP/ADAP (ISOLADO) ---- */
-    QTD_PARCELAS_DPADAP,
-    QTD_PARCELAS_PAGAS_DPADAP,
-    VALOR_ORIGINAL_DPADAP,
-    CAST(
-        CASE
-            WHEN ORIGEM_PARCEIRO = 'Parceiro' AND TIPO_CURSO = 'Ensino Superior'      THEN VALOR_BAIXADO_DPADAP_BRUTO * 0.75
-            WHEN ORIGEM_PARCEIRO = 'Parceiro' AND TIPO_CURSO = 'Educação a Distância' THEN VALOR_BAIXADO_DPADAP_BRUTO * 0.60
-            ELSE VALOR_BAIXADO_DPADAP_BRUTO
-        END
-    AS DECIMAL(18,2)) AS VALOR_BAIXADO_DPADAP,
-
-    /* ---- TOTAL RECEBIDO CONSOLIDADO (REGULAR + ACORDO + DP/ADAP) ---- */
-    CAST(
-        CASE
-            WHEN ORIGEM_PARCEIRO = 'Parceiro' AND TIPO_CURSO = 'Ensino Superior'      THEN (VALOR_BAIXADO_REGULAR_BRUTO + VALOR_BAIXADO_ACORDO_BRUTO + VALOR_BAIXADO_DPADAP_BRUTO) * 0.75
-            WHEN ORIGEM_PARCEIRO = 'Parceiro' AND TIPO_CURSO = 'Educação a Distância' THEN (VALOR_BAIXADO_REGULAR_BRUTO + VALOR_BAIXADO_ACORDO_BRUTO + VALOR_BAIXADO_DPADAP_BRUTO) * 0.60
-            ELSE (VALOR_BAIXADO_REGULAR_BRUTO + VALOR_BAIXADO_ACORDO_BRUTO + VALOR_BAIXADO_DPADAP_BRUTO)
-        END
-    AS DECIMAL(18,2)) AS VALOR_BAIXADO_TOTAL,
-
-    /* ---- ESTIMATIVA ---- */
-    CAST(
-        CASE
-            WHEN GRUPO_MATRICULA = 'DP/ADAP' THEN
-                CASE
-                    WHEN ORIGEM_PARCEIRO = 'Parceiro' AND TIPO_CURSO = 'Ensino Superior'      THEN ESTIMATIVA_BASE * 0.75
-                    WHEN ORIGEM_PARCEIRO = 'Parceiro' AND TIPO_CURSO = 'Educação a Distância' THEN ESTIMATIVA_BASE * 0.60
-                    ELSE ESTIMATIVA_BASE
-                END
-            WHEN STATUS IN ('Transf. de Campus/Unidade', 'Transf. de Turno', 'Transf. de Matriz', 'Transf. Interna') THEN
-                CASE
-                    WHEN ORIGEM_PARCEIRO = 'Parceiro' AND TIPO_CURSO = 'Ensino Superior'      THEN VALOR_BAIXADO_REGULAR_BRUTO * 0.75
-                    WHEN ORIGEM_PARCEIRO = 'Parceiro' AND TIPO_CURSO = 'Educação a Distância' THEN VALOR_BAIXADO_REGULAR_BRUTO * 0.60
-                    ELSE VALOR_BAIXADO_REGULAR_BRUTO
-                END
-            WHEN ORIGEM_PARCEIRO = 'Parceiro' AND TIPO_CURSO = 'Ensino Superior' THEN
-                (V_M99 * 0.04) + (CAST(V_OUT * 0.75 AS DECIMAL(12,2)) * QTD_PARCELAS_PLANO)
-            WHEN ORIGEM_PARCEIRO = 'Parceiro' AND TIPO_CURSO = 'Educação a Distância' THEN
-                (V_M99 * 0.00) + (CAST(V_OUT * 0.60 AS DECIMAL(12,2)) * QTD_PARCELAS_PLANO)
-            WHEN ORIGEM_PARCEIRO = 'Parceiro' AND TIPO_CURSO = 'Semipresencial' THEN
-                (V_M99 * 0.15) + (CAST(V_OUT * 0.85 AS DECIMAL(12,2)) * QTD_PARCELAS_PLANO)
-            ELSE COALESCE(ESTIMATIVA_BASE, VALOR_BAIXADO_REGULAR_BRUTO)
-        END
-    AS DECIMAL(18,2)) AS VALOR_ESTIMATIVA
-
-FROM cte_estimativa_base
-WHERE NOT (
-    STATUS IN ('Transf. de Campus/Unidade', 'Transf. de Turno', 'Transf. de Matriz', 'Transf. Interna')
-    AND VALOR_BAIXADO_REGULAR_BRUTO = 0
-    AND VALOR_BAIXADO_ACORDO_BRUTO = 0
-    AND VALOR_BAIXADO_DPADAP_BRUTO = 0
-    AND QTD_PARCELAS_REGULAR = 0
-    AND QTD_PARCELAS_ACORDO = 0
-    AND QTD_PARCELAS_DPADAP = 0
-);
+    B.*,
+    CASE
+        WHEN B.CODCURSO = '018' THEN 'Medicina'
+        WHEN B.MODALIDADE = 'Presencial' THEN 'Presencial'
+        WHEN B.MODALIDADE IN ('EaD', 'Semidigital') THEN 'EaD + Semi-Digital'
+        WHEN B.MODALIDADE = 'Semipresencial' THEN 'Semi-Presencial'
+        ELSE 'Outros'
+    END AS SEGMENTO_DIRETORIA,
+    CASE
+        WHEN B.GRUPO_MATRICULA = 'DP/ADAP' THEN 'DP/ADAP'
+        WHEN B.TIPO_MATRICULA = 'Matrícula' THEN 'Ingressos'
+        WHEN B.TIPO_MATRICULA IN ('Rematrícula', 'Retomada de Vínculo') THEN 'Veteranos'
+        ELSE 'Outros'
+    END AS TIPO_ALUNO,
+    M.DT_INICIO_CAMPANHA,
+    CASE
+        WHEN B.DTMATRICULA IS NULL THEN NULL
+        ELSE (DATEDIFF(DAY, M.DT_INICIO_CAMPANHA, B.DTMATRICULA) / 7) + 1
+    END AS SEMANA_CAMPANHA
+FROM cte_base_c0210 B
+LEFT JOIN cte_min_data_pl M
+    ON M.PERIODO_LETIVO = B.PERIODO_LETIVO;
